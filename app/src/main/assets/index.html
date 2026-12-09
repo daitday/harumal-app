@@ -44,7 +44,8 @@ svg{display:block}
 .crs{display:flex;gap:6px}
 .crs button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 12px;min-height:40px;font-weight:700}
 .crs button[aria-pressed=true]{border-color:var(--c);background:var(--ct);color:var(--c)}
-.stats{display:flex;gap:14px;font-weight:900}
+.stats{display:flex;gap:14px;font-weight:900;align-items:center;flex-wrap:wrap}
+.gear{margin-left:auto;display:flex;align-items:center;gap:4px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);border-radius:12px;padding:6px 10px;min-height:40px;font-weight:900;color:var(--mut)}.gear svg{width:20px;height:20px}.who2{font-weight:800;font-size:14px;color:var(--mut);white-space:nowrap}
 .stat{display:flex;align-items:center;gap:4px;white-space:nowrap}.stat svg{width:22px;height:22px}
 .wrap{max-width:1040px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;padding:24px max(4vw,14px) 80px}
 @media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.side{order:-1}}
@@ -643,7 +644,7 @@ let pop=null;
 function topBar(){
   return`<header class="top"><div><span class="brand">하루말</span>
   <nav class="crs" aria-label="코스">${['ja','en','ko','etc'].map(c=>`<button data-course="${c}" aria-pressed="${S.course===c}"><span class="jp">${{ja:'日本語',en:'English',ko:'한국어',etc:'기타'}[c]}</span></button>`).join('')}</nav>
-  <div class="stats"><span class="stat" title="연속 학습">${I.flame}${streak()}</span><span class="stat" title="오늘 XP">${I.bolt}${dayXp()}</span><span class="stat" title="하트">${I.heart}${INF()?'∞':S.hearts}</span></div></div></header>`}
+  <div class="stats"><span class="stat" title="연속 학습">${I.flame}${streak()}</span><span class="stat" title="오늘 XP">${I.bolt}${dayXp()}</span><span class="stat" title="하트">${I.heart}${INF()?'∞':S.hearts}</span>${me()?`<span class="who2">${esc(me().name)}${isAdmin()?' <span class="rbadge">관리자</span>':''}</span>`:''}<button class="gear" data-act="settings" aria-label="설정 · 관리자"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.3 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>설정</button></div></div></header>`}
 function nodeLabel(U,i){
   const nd=U.nodes[i],nl=U.nodes.filter(x=>x.type==='lesson').length;
   if(nd.type==='story')return['이야기',U.story.t+' · 대화를 듣고 이해했는지 확인해요'];
