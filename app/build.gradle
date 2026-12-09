@@ -2,18 +2,25 @@ plugins {
     id 'com.android.application'
 }
 
-def vc = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+// 버전은 저장소 맨 위 VERSION 파일(aa.bb.cc)에서 읽어요. 예: 01.01.00 → versionCode 10100
+def vn = rootProject.file('VERSION').text.trim()
+def vp = vn.tokenize('.')*.toInteger()
+def vc = vp[0] * 10000 + vp[1] * 100 + vp[2]
 
 android {
     namespace 'com.harumal.app'
     compileSdk 34
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId 'com.harumal.app'
         minSdk 26
         targetSdk 34
         versionCode vc
-        versionName "1.0.${vc}"
+        versionName vn
     }
 
     signingConfigs {

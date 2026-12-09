@@ -103,7 +103,7 @@ svg{display:block}
 .aud .spk.big{width:110px;height:96px;border-radius:22px}.aud .spk.big svg{width:52px;height:52px}
 .aud .spk.slow{width:64px;height:56px;font-size:13px;font-weight:900}
 .spw{display:flex;flex-direction:column;gap:6px;align-items:center;flex:none}.spk.slw{height:30px;font-size:12px;font-weight:900;border-radius:10px;box-shadow:0 3px 0 var(--cd)}
-.card .spw{position:absolute;top:14px;left:14px}.card .spw .spk{position:static}
+.card .spw{float:left;margin:-10px 10px 4px -6px}.card .spw .spk{position:static;float:none}
 .tk{border-bottom:2px dashed var(--line);cursor:pointer;position:relative}
 .tk.on::after{content:attr(data-h);position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 0;background:var(--ink);color:var(--bg);font:700 14px/1.3 "Noto Sans KR";padding:6px 9px;border-radius:9px;white-space:nowrap;z-index:3}
 .blank{display:inline-block;min-width:3em;border-bottom:3px solid var(--c);margin:0 .2em}
@@ -115,8 +115,8 @@ svg{display:block}
 .opt.sel{border-color:var(--c);background:var(--ct);color:var(--c)}.opt.sel kbd{border-color:var(--c);color:var(--c)}
 .opt.no{border-color:var(--bad);background:var(--badbg);color:var(--badt);animation:shake .3s}
 @keyframes shake{25%{translate:-5px}75%{translate:5px}}
-.card{border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:24px 18px;text-align:center;margin-bottom:18px;position:relative;background:var(--card)}
-.card .spk{position:absolute;top:14px;left:14px}
+.card{display:flow-root;border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:24px 18px;text-align:center;margin-bottom:18px;position:relative;background:var(--card)}
+.card>.spk{float:left;margin:-10px 10px 4px -6px}
 .huge{font-size:clamp(64px,16vw,110px);line-height:1.15;font-weight:700}
 .card .w{font-size:clamp(34px,8vw,52px);font-weight:700;line-height:1.5}
 .card .ro{color:var(--mut);font-size:18px}.card .mn{font-size:22px;font-weight:900;margin-top:6px;color:var(--c)}
@@ -159,7 +159,18 @@ textarea,input.ti{width:100%;font:18px/1.5 "Noto Sans KR",sans-serif;border:2px 
 @media(max-width:600px){.fb .btn{flex:1 1 100%}.fb .ghost{flex:1 1 100%}.opts.g2{grid-template-columns:minmax(0,1fr)}}
 .res{max-width:520px;margin:auto;padding:60px 20px;text-align:center;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:22px}
 .res h1{font-size:clamp(34px,8vw,48px);color:#e0a100}.res.fail h1{color:var(--bad)}
-.burst{width:150px;height:150px;margin:0 auto}
+.burst{width:150px;height:150px;margin:0 auto;animation:popin .7s cubic-bezier(.2,1.6,.4,1) both}
+.burst g{transform-origin:60px 60px;animation:spin 6s linear infinite}
+.res h1{animation:popin .6s .15s cubic-bezier(.2,1.6,.4,1) both}.res .cards .sc{animation:rise .5s both}.res .cards .sc:nth-child(2){animation-delay:.1s}.res .cards .sc:nth-child(3){animation-delay:.2s}
+@keyframes popin{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes rise{0%{transform:translateY(24px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes glow{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--c) 18%,transparent)}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60}
+.trophy{width:170px;height:170px;margin:0 auto;animation:popin .8s cubic-bezier(.2,1.6,.4,1) both,bob2 2.4s 1s ease-in-out infinite}
+@keyframes bob2{50%{transform:translateY(-8px)}}
+.secb{display:inline-block;margin:0 auto;padding:8px 16px;border-radius:999px;background:var(--c);color:#fff;font-weight:900;animation:popin .6s .3s both,glow 1.8s 1s infinite}
+.unitb{color:var(--c);font-weight:900;margin:0;animation:rise .5s .25s both}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sc{border:2px solid;border-radius:14px;overflow:hidden;font-weight:900}
 .sc small{display:block;color:#fff;font-size:13px;padding:4px}.sc div{padding:12px 4px;font-size:20px}
@@ -316,6 +327,20 @@ function beep(ok){
     (ok?[660,990]:[240,170]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'sine':'triangle';o.frequency.value=f;
       const s=t+i*.1;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.2,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.2);
       o.connect(g).connect(AC.destination);o.start(s);o.stop(s+.22)})}catch(e){}}
+/* ---------- 앱 업데이트 확인 (안드로이드 앱) ---------- */
+const APK_URL='https://github.com/daitday/harumal-app/releases/latest/download/harumal.apk';
+const appVer=()=>{try{return AND()&&AND().version?String(AND().version()):''}catch(e){return''}};
+const verNum=v=>{const m=/(\d+)\.(\d+)\.(\d+)/.exec(v||'');return m?(+m[1])*1e4+(+m[2])*100+(+m[3]):0};
+async function checkUpdate(manual){
+  const cur=appVer();if(!cur){if(manual)toast('이 앱 버전에서는 확인할 수 없어요');return}
+  let k='hm-upd';try{if(!manual&&Date.now()-(+localStorage.getItem(k)||0)<432e5)return;localStorage.setItem(k,Date.now())}catch(e){}
+  try{const r=await fetch('https://api.github.com/repos/daitday/harumal-app/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;
+    const j=await r.json(),nv=String(j.tag_name||'').replace(/^v/,'');
+    if(verNum(nv)>verNum(cur)){const notes=String(j.body||'').split('---')[0].trim().split('\n').filter(x=>x.trim()).slice(0,6);
+      modal(`<h2>새 버전 ${esc(nv)}</h2><p class="mut" style="margin:0 0 10px">지금 버전 ${esc(cur)}</p>${notes.length?`<ul style="text-align:left;margin:0 0 14px;padding-left:20px">${notes.map(x=>`<li>${esc(x.replace(/^[-*]\s*/,''))}</li>`).join('')}</ul>`:''}
+      <div class="stk"><button class="btn" data-act="doupd">업데이트 받기</button><button class="ghost" data-act="mclose">나중에</button></div><p class="mut" style="font-size:13px;margin:10px 0 0">내려받은 harumal.apk를 열어 덮어 설치하면 학습 기록은 그대로예요.</p>`)}
+    else if(manual)toast(`최신 버전이에요 (${cur})`)}
+  catch(e){if(manual)toast('지금은 확인할 수 없어요. 인터넷 연결을 확인해 주세요')}}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 
 /* ---------- 유틸 ---------- */
@@ -783,24 +808,58 @@ function cont(){
   if((e.k==='teach'||e.k==='line')){if(e.cnt!==false)L.done++;if(e.k==='teach')e.items.forEach(it=>{if(!S.srs[it.id])srs(it.id,true)})}
   if(e.k==='line'){L.log.push(e);L.showTr=false}
   next()}
+/* ---------- 축하 효과 ---------- */
+function confetti(power){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  let cv=document.getElementById('fx');if(cv)cv.remove();
+  cv=document.createElement('canvas');cv.id='fx';document.body.appendChild(cv);
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const x=cv.getContext('2d');x.scale(dpr,dpr);
+  const cs=getComputedStyle(document.body).getPropertyValue('--c').trim()||'#58cc02',
+    pal=[cs,'#f2b300','#ff4b4b','#1cb0f6','#58cc02','#ce82ff','#ff9600'];
+  const n=power>=3?220:power===2?140:70,P=[];
+  const shoot=(ox,dir,k)=>{for(let i=0;i<k;i++){const a=(-90+dir*(15+Math.random()*45))*Math.PI/180,v=(power>=3?13:10)+Math.random()*7;
+    P.push({x:ox,y:H*.75,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,w:6+Math.random()*6,h:8+Math.random()*8,c:pal[i%pal.length],s:Math.random()<.25})}};
+  shoot(W*.1,1,n/2);shoot(W*.9,-1,n/2);
+  if(power>=3)setTimeout(()=>{shoot(W*.3,1,70);shoot(W*.7,-1,70)},450),setTimeout(()=>{for(let i=0;i<80;i++)P.push({x:Math.random()*W,y:-20-Math.random()*H*.4,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,w:6+Math.random()*6,h:8+Math.random()*8,c:pal[i%pal.length],s:Math.random()<.3})},900);
+  const t0=performance.now(),dur=power>=3?5200:3400;
+  (function f(t){const el=t-t0;x.clearRect(0,0,W,H);
+    for(const p of P){p.vy+=.28;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;
+      x.save();x.translate(p.x,p.y);x.rotate(p.r);x.globalAlpha=Math.max(0,Math.min(1,(dur-el)/700));x.fillStyle=p.c;
+      if(p.s){x.beginPath();x.arc(0,0,p.w/2,0,6.28);x.fill()}else x.fillRect(-p.w/2,-p.h/4,p.w,p.h/2*(.4+Math.abs(Math.cos(p.r*2))*.6));x.restore()}
+    if(el<dur&&document.body.contains(cv))requestAnimationFrame(f);else cv.remove()})(t0);
+  try{navigator.vibrate&&navigator.vibrate(power>=3?[60,60,60,60,200]:power===2?[50,50,120]:40)}catch(e){}}
+function fanfare(power){
+  if(!S.sfx)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;
+    const N=power>=3?[[523,0],[659,.12],[784,.24],[1047,.36],[784,.52],[1047,.64],[1319,.8]]:power===2?[[523,0],[659,.1],[784,.2],[1047,.32]]:[[784,0],[1047,.11]];
+    N.forEach(([f,d],i)=>{const o=AC.createOscillator(),g=AC.createGain(),last=i===N.length-1;o.type='triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.16,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+(last?.9:.22));
+      o.connect(g).connect(AC.destination);o.start(t+d);o.stop(t+d+(last?1:.3))})}catch(e){}}
+function countUp(el,to){if(!el)return;const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/800);el.textContent=Math.round(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)}
+const TROPHY=`<svg class="trophy" viewBox="0 0 120 120"><g fill="#f2b300"><path d="M34 18h52v26c0 16-12 30-26 30S34 60 34 44z"/><path d="M34 26H18c0 16 8 26 20 28l-2-8c-6-2-10-8-10-12h8zM86 26h16c0 16-8 26-20 28l2-8c6-2 10-8 10-12h-8z"/><rect x="54" y="72" width="12" height="16"/><rect x="38" y="88" width="44" height="12" rx="4"/></g><path d="M60 30l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#fff"/><rect x="38" y="100" width="44" height="6" rx="3" fill="#c48a00"/></svg>`;
 function finish(){
   const pr=L.practice,base=pr?10:L.kind==='review'?20:L.kind==='story'?15:10,bonus=!pr&&L.mist===0&&L.kind!=='story'?5:0,before=dayXp();
   addXp(base+bonus);
   if(pr){S.hearts=Math.min(5,S.hearts+1);if(S.hearts>=5)S.hts=0}
-  else{const U=C(L.cid).units[L.u],p=prog(L.cid);if((p[U.key]||0)===L.n)p[U.key]=L.n+1}
+  let lvl=1,uT='',sT='',sLeft=0;
+  if(!pr&&L.kind!=='today'&&L.u!=null){const U=C(L.cid).units[L.u],p=prog(L.cid),was=p[U.key]||0;if(was===L.n)p[U.key]=L.n+1;
+    const nowDone=(p[U.key]||0)>=U.nodes.length;
+    if(nowDone&&was<U.nodes.length){lvl=2;uT=U.t;const su=U.sec.units||[];sLeft=su.filter(x=>done(L.cid,x)<x.nodes.length).length;if(su.length&&!sLeft){lvl=3;sT=U.sec.title}}}
   save();
   const acc=Math.round(L.total/(L.total+L.mist)*100),sec=Math.round((Date.now()-L.t0)/1000),goalHit=before<S.goal&&dayXp()>=S.goal;
   let more='';if(L.kind==='today'){const R=S.rv||(S.rv={});R[L.cid]={day:today(),n:rvToday(L.cid)+(L.todayN||0)};save();const k=todayList(L.cid).length;if(k)more=`<button class="ghost" data-act="today">남은 ${k}개 이어서 하기</button>`}
-  const ttl=L.kind==='today'?'오늘의 복습 완료!':pr?(L.kind==='mistakes'?'실수 복습 완료!':L.kind==='fav'?'즐겨찾기 복습 완료!':'단어 복습 완료!'):L.kind==='review'?'유닛 복습 완료!':L.kind==='story'?'이야기 완료!':'레슨 완료!';
-  beep(true);
-  $('app').innerHTML=`<div class="res"><svg class="burst" viewBox="0 0 120 120"><g fill="#f2b300">${[0,45,90,135,180,225,270,315].map(a=>`<rect x="57" y="4" width="6" height="18" rx="3" transform="rotate(${a} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="30" fill="var(--c)"/><path d="M46 61l10 10 19-21" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <h1>${ttl}</h1>${goalHit?'<p style="margin:0;font-weight:900;color:var(--c)">오늘의 목표를 달성했어요!</p>':pr?'<p class="mut" style="margin:0">하트 1개를 돌려받았어요.</p>':''}
-  <div class="cards"><div class="sc" style="border-color:#f2b300"><small style="background:#f2b300">획득 XP</small><div>${base+bonus}</div></div>
+  const ttl=lvl===3?'섹션 완료!':lvl===2?'유닛 완료!':L.kind==='today'?'오늘의 복습 완료!':pr?(L.kind==='mistakes'?'실수 복습 완료!':L.kind==='fav'?'즐겨찾기 복습 완료!':'단어 복습 완료!'):L.kind==='review'?'유닛 복습 완료!':L.kind==='story'?'이야기 완료!':'레슨 완료!';
+  if(goalHit&&lvl<2)lvl=2;
+  const head=lvl===3?`${TROPHY}<span class="secb">${esc(sT)} 정복</span>`:`<svg class="burst" viewBox="0 0 120 120"><g fill="#f2b300">${[0,45,90,135,180,225,270,315].map(a=>`<rect x="57" y="4" width="6" height="18" rx="3" transform="rotate(${a} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="30" fill="var(--c)"/><path d="M46 61l10 10 19-21" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  $('app').innerHTML=`<div class="res">${head}
+  <h1>${ttl}</h1>${lvl===2&&uT?`<p class="unitb">「${esc(uT)}」 유닛을 끝냈어요${sLeft?` · 이 섹션 남은 유닛 ${sLeft}개`:''}</p>`:lvl===3?'<p class="unitb">섹션의 모든 유닛을 끝냈어요. 정말 대단해요!</p>':''}${goalHit?'<p style="margin:0;font-weight:900;color:var(--c)">오늘의 목표를 달성했어요!</p>':pr?'<p class="mut" style="margin:0">하트 1개를 돌려받았어요.</p>':''}
+  <div class="cards"><div class="sc" style="border-color:#f2b300"><small style="background:#f2b300">획득 XP</small><div id="xpn">0</div></div>
   <div class="sc" style="border-color:var(--ok)"><small style="background:var(--ok)">정확도</small><div>${acc}%</div></div>
   <div class="sc" style="border-color:var(--c)"><small style="background:var(--c)">시간</small><div>${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}</div></div></div>
   <p class="mut" style="margin:0">연속 학습 ${streak()}일째${bonus?' · 실수 없이 끝내 보너스 +5':''}${L.mist&&!pr?` · 틀린 ${L.mist}개는 실수 복습에 담겼어요`:''}</p>
   ${more?`<div class="stk" style="width:min(320px,100%)">${more}<button class="btn" data-act="home" id="contb">계속</button></div>`:'<button class="btn" data-act="home" id="contb">계속</button>'}</div>`;
-  L=null;$('contb').focus()}
+  L=null;$('contb').focus();fanfare(lvl);setTimeout(()=>confetti(lvl),120);countUp($('xpn'),base+bonus)}
 function fail(){
   const cid=L.cid;L=null;
   $('app').innerHTML=`<div class="res fail"><svg class="burst" viewBox="0 0 120 120"><path d="M60 100s-38-23-46-46C8 36 20 20 38 20c10 0 17 5 22 13 5-8 12-13 22-13 18 0 30 16 24 34-8 23-46 46-46 46z" fill="var(--lock)"/><path d="M60 33l-8 22 14 6-8 22" stroke="var(--bg)" stroke-width="5" fill="none"/></svg>
@@ -920,7 +979,7 @@ function settings(){
   modal(`<h2>설정</h2>
   <div class="tg2"><div><b>하루 목표</b><div class="mut" style="font-size:14px">레슨 1개는 보통 10~15 XP</div></div><div class="seg">${[10,20,30,50].map(g=>`<button data-goal="${g}" aria-pressed="${S.goal===g}">${g}</button>`).join('')}</div></div>
   <div class="tg2"><div><b>하루 복습 상한</b><div class="mut" style="font-size:14px">며칠 쉬어도 복습이 한꺼번에 몰리지 않게 나눠요</div></div><div class="seg">${[[30,'30'],[60,'60'],[100,'100'],[0,'무제한']].map(([v,l])=>`<button data-dmax="${v}" aria-pressed="${S.dmax===v}">${l}</button>`).join('')}</div></div>
-  ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">하루 넘게 공부하지 않으면 알려 줘요 (1일·3일·7일·14일·30일째)</div></div><button class="ghost" data-act="ntest">알림 테스트</button></div>`:''}
+  ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">하루 넘게 공부하지 않으면 알려 줘요 (1일·3일·7일·14일·30일째)</div></div><button class="ghost" data-act="ntest">알림 테스트</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
   ${tg('listen','듣기 문제','음성을 듣고 푸는 문제를 내요')}
   ${tg('shadow','따라 말하기','레슨 끝에 소리 내어 따라 말하고 스스로 확인해요')}
   ${tg('furi','후리가나','한자 위에 읽는 법을 작게 보여줘요')}
@@ -997,6 +1056,8 @@ document.addEventListener('click',ev=>{
     case'domyclear':S.my[MY.t]={};save();modal('');myans();break;
     case'mycopy':{const T=MYT.find(x=>x.id===MY.t),tx=myText(T,true).join(' ');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(()=>toast('답변을 복사했어요')).catch(()=>toast('복사하지 못했어요'));else toast('복사하지 못했어요');break}
     case'favp':startPractice('fav');break;
+    case'updchk':checkUpdate(true);break;
+    case'doupd':try{AND().openUrl(APK_URL);modal('')}catch(e){toast('열 수 없어요')}break;
     case'ntest':try{AND().testNotify();toast('5초 뒤에 테스트 알림이 와요')}catch(e){toast('알림을 보낼 수 없어요')}break;
     case'today':modal('');if(!todayList(S.course).length){toast('오늘 복습할 항목이 없어요');L=null;home();break}startPractice('today');break;
     case'shok':shAct('ok');break;
@@ -1035,6 +1096,7 @@ setInterval(()=>{if(regen()){save();if(!L)home()}},30000);
   COURSES.ja=build('ja');COURSES.en=build('en');COURSES.ko=build('ko');COURSES.etc=build('etc');
   if(regen())save();
   home();
+  if(AND())setTimeout(()=>checkUpdate(false),2500);
   setTimeout(()=>{if(!canSpeak())toast('이 화면에서는 소리를 낼 수 없어요. 휴대폰의 크롬이나 사파리에서 링크를 열어 보세요.')},5000);
   if(!window.claude||!window.claude.use)return;
   window.claude.use('tts').then(t=>{if(t)TTS=t}).catch(()=>{});

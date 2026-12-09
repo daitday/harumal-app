@@ -156,6 +156,19 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String version() {
+            return BuildConfig.VERSION_NAME;
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://github.com/daitday/harumal-app/")) return;
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
         public void testNotify() {
             Reminders.scheduleTest(getApplicationContext());
         }

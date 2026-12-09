@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -23,21 +23,32 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Read version
+        id: ver
+        run: |
+          V=$(tr -d ' \r\n' < VERSION)
+          echo "$V" | grep -Eq '^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$' || { echo "VERSION must be aa.bb.cc"; exit 1; }
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null 2>&1; then echo "exists=1" >> "$GITHUB_OUTPUT"; else echo "exists=0" >> "$GITHUB_OUTPUT"; fi
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          printf '\n---\n휴대폰에서 harumal.apk를 눌러 내려받아 설치하세요. 이미 설치했다면 그대로 덮어 설치하면 학습 기록이 유지돼요.\n' >> notes.md
+
       - name: Build release APK
-        env:
-          VERSION_CODE: ${{ github.run_number }}
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk harumal.apk
 
       - name: Publish release
+        if: steps.ver.outputs.exists == '0'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: 하루말 v1.0.${{ github.run_number }}
-          body: |
-            휴대폰에서 harumal.apk를 눌러 내려받아 설치하세요.
-            이미 설치했다면 그대로 덮어 설치하면 학습 기록이 유지돼요.
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: 하루말 ${{ steps.ver.outputs.v }}
+          body_path: notes.md
           files: harumal.apk
           make_latest: true
+
+      - name: Same version already released
+        if: steps.ver.outputs.exists == '1'
+        run: echo "::warning::v${{ steps.ver.outputs.v }} 릴리스가 이미 있어요. VERSION을 올려야 새 릴리스가 만들어져요."
