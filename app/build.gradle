@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vc = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+
+android {
+    namespace 'com.harumal.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.harumal.app'
+        minSdk 26
+        targetSdk 34
+        versionCode vc
+        versionName "1.0.${vc}"
+    }
+
+    signingConfigs {
+        release {
+            // 개인용 앱의 고정 서명 키: 같은 키로 서명해야 업데이트해도 학습 기록이 유지돼요.
+            storeFile file('harumal.jks')
+            storePassword 'harumal-app'
+            keyAlias 'harumal'
+            keyPassword 'harumal-app'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.core:core:1.13.1'
+}
