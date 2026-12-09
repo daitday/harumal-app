@@ -138,6 +138,24 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
+        /** 느리게 듣기: 조각(단어)마다 끊어서, 사이에 쉬는 시간을 넣어 읽어요. */
+        @JavascriptInterface
+        public void speakSlow(String parts, String lang, float rate, int gapMs) {
+            if (tts == null || !ttsReady || parts == null) return;
+            try {
+                tts.setLanguage(Locale.forLanguageTag(lang == null ? "ko-KR" : lang));
+                tts.setSpeechRate(rate <= 0 ? 0.5f : rate);
+                String[] ps = parts.split("\n");
+                boolean first = true;
+                for (String p : ps) {
+                    if (p.trim().isEmpty()) continue;
+                    if (!first) tts.playSilentUtterance(Math.max(0, gapMs), TextToSpeech.QUEUE_ADD, null);
+                    tts.speak(p, first ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD, null, "harumal-s");
+                    first = false;
+                }
+            } catch (Exception ignored) { }
+        }
+
         @JavascriptInterface
         public void studied(int streak, int dueSoon) {
             Reminders.onStudied(getApplicationContext(), streak, dueSoon);
