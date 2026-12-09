@@ -5,7 +5,7 @@
 ## 설치하기
 
 1. 휴대폰에서 아래 링크를 열어 `harumal.apk`를 내려받아요.
-   **https://github.com/OWNER/REPO/releases/latest/download/harumal.apk**
+   **https://github.com/daitday/harumal-app/releases/latest/download/harumal.apk**
 2. 내려받은 파일을 눌러 설치해요. 처음 한 번은 "출처를 알 수 없는 앱 설치"를 허용해야 해요.
    (설정 → 앱 → 크롬(또는 내 파일) → 출처를 알 수 없는 앱 설치 → 허용)
 3. 앱을 처음 열면 "알림 허용"을 눌러 주세요.
