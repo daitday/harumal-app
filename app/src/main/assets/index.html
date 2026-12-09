@@ -205,6 +205,13 @@ textarea,input.ti{width:100%;font:18px/1.5 "Noto Sans KR",sans-serif;border:2px 
 .bk{display:grid;gap:10px;margin:12px 0}.bk label{font-weight:700}
 .filebtn{display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--line);border-radius:14px;min-height:48px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--card)}
 .filebtn input{display:none}
+.fm{display:grid;gap:12px;text-align:left;width:min(360px,100%);margin:0 auto}.fm label{display:grid;gap:6px;font-weight:800;font-size:15px}
+.fm input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font:inherit;font-size:17px;background:var(--card);color:var(--ink)}
+.fm input:focus{outline:none;border-color:var(--c)}.fm .ck{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--mut)}.fm .ck input{width:20px;height:20px;accent-color:var(--c)}
+.login{gap:16px}.login .btn,.login .ghost{width:min(360px,100%);margin:0 auto}.ferr{color:var(--bad);font-weight:800;min-height:1.2em;margin:0}
+.mem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.mem small{color:var(--mut);font-weight:700}
+.mem .seg button{font-size:13px;padding:6px 10px}.rbadge{display:inline-block;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;background:var(--c);color:#fff;vertical-align:2px}.rbadge.m{background:var(--lock);color:var(--mut)}
+.rcode{font:900 28px/1.2 ui-monospace,monospace;letter-spacing:3px;text-align:center;padding:14px;border:2px dashed var(--c);border-radius:14px;margin:10px 0;user-select:all}
 .mrow{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 </style>
 <div id="app"><p style="padding:40px;text-align:center" class="mut">학습 내용을 불러오는 중…</p></div>
@@ -256,14 +263,41 @@ const E_EX={i:'나',am:'~이다',is:'~이다',are:'~이다',a:'하나의',an:'�
 /* ---------- 상태·저장 ---------- */
 const KEY='harumal.v2';
 const defaults=()=>({v:2,course:'ja',prog:{ja:{},en:{}},srs:{},mis:{ja:{},en:{}},xp:0,day:'',dayXp:0,streak:0,last:'',hearts:5,hts:0,goal:30,inf:false,sfx:true,listen:true,speak:true,furi:true,roma:false,fav:{},my:{},dmax:60,rv:{},acc:{},shadow:true,updated:0});
+/* ---------- 회원 (이 기기 안) ---------- */
+const AKEY='harumal.acct';
+let A={users:[],cur:null,keep:true};
+try{const r=localStorage.getItem(AKEY);if(r)A=Object.assign(A,JSON.parse(r))}catch(e){}
+if(A.users.length&&!A.keep)A.cur=null;
+const saveA=()=>{try{localStorage.setItem(AKEY,JSON.stringify(A))}catch(e){}};
+const me=()=>A.users.find(u=>u.id===A.cur)||null;
+const pkey=u=>u&&!u.legacy?KEY+'@'+u.id:KEY;
+const curKey=()=>A.users.length?pkey(me()):KEY;
+const needLogin=()=>A.users.length>0&&!me();
+const isAdmin=()=>{const u=me();return!!u&&u.role==='admin'};
+const INF=()=>{const u=me();return u?(u.role==='admin'||!!u.inf):!!S.inf};
+function loadS(){
+  if(needLogin()){S=defaults();return}
+  try{const raw=localStorage.getItem(curKey());S=raw?Object.assign(defaults(),JSON.parse(raw)):defaults()}catch(e){S=defaults()}}
 let S=defaults();
+if(A.users.length)loadS();else
 try{const raw=localStorage.getItem(KEY);
   if(raw)S=Object.assign(defaults(),JSON.parse(raw));
   else{const o=localStorage.getItem('harumal.v1');if(o){const p=JSON.parse(o);for(const k of['xp','day','dayXp','streak','last','goal','inf','sfx'])if(p[k]!==undefined)S[k]=p[k]}}}catch(e){}
-let dbRef=null,dbReady=false,dbT=null;
+let dbRef=null,dbReady=false,dbT=null,dbCol=null;
+const docName=()=>{const u=me();return!u||u.legacy?'progress2':'progress2_'+u.id};
+async function dbPull(){
+  dbReady=false;dbRef=null;if(!dbCol||needLogin())return;
+  try{const ref=dbCol.doc(docName()),who=A.cur;dbRef=ref;
+    const snap=await ref.get();if(snap.metadata&&snap.metadata.fromCache)return;if(A.cur!==who)return;
+    const dd=snap.exists?snap.data():null;
+    if(dd&&dd.updated>S.updated){S=Object.assign(defaults(),JSON.parse(dd.json));try{localStorage.setItem(curKey(),JSON.stringify(S))}catch(e){}regen();if(!L)home()}
+    dbReady=true;
+    if(S.updated&&(!dd||dd.updated<S.updated))ref.set({json:JSON.stringify(S),updated:S.updated}).catch(()=>{});
+  }catch(e){}}
 function save(){
+  if(needLogin())return;
   S.updated=Date.now();
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  try{localStorage.setItem(curKey(),JSON.stringify(S))}catch(e){}
   if(AND()&&(!save.t||Date.now()-save.t>30000)){save.t=Date.now();try{let n=0;const tm=Date.now()+864e5;for(const k in S.srs)if(S.srs[k].due<=tm)n++;AND().studied(streak(),n)}catch(e){}}
   if(dbReady&&dbRef){clearTimeout(dbT);dbT=setTimeout(()=>{dbRef.set({json:JSON.stringify(S),updated:S.updated}).catch(()=>{})},1200)}}
 
@@ -341,7 +375,7 @@ async function checkUpdate(manual){
       <div class="stk"><button class="btn" data-act="doupd">업데이트 받기</button><button class="ghost" data-act="mclose">나중에</button></div><p class="mut" style="font-size:13px;margin:10px 0 0">내려받은 harumal.apk를 열어 덮어 설치하면 학습 기록은 그대로예요.</p>`)}
     else if(manual)toast(`최신 버전이에요 (${cur})`)}
   catch(e){if(manual)toast('지금은 확인할 수 없어요. 인터넷 연결을 확인해 주세요')}}
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 
 /* ---------- 유틸 ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -609,7 +643,7 @@ let pop=null;
 function topBar(){
   return`<header class="top"><div><span class="brand">하루말</span>
   <nav class="crs" aria-label="코스">${['ja','en','ko','etc'].map(c=>`<button data-course="${c}" aria-pressed="${S.course===c}"><span class="jp">${{ja:'日本語',en:'English',ko:'한국어',etc:'기타'}[c]}</span></button>`).join('')}</nav>
-  <div class="stats"><span class="stat" title="연속 학습">${I.flame}${streak()}</span><span class="stat" title="오늘 XP">${I.bolt}${dayXp()}</span><span class="stat" title="하트">${I.heart}${S.inf?'∞':S.hearts}</span></div></div></header>`}
+  <div class="stats"><span class="stat" title="연속 학습">${I.flame}${streak()}</span><span class="stat" title="오늘 XP">${I.bolt}${dayXp()}</span><span class="stat" title="하트">${I.heart}${INF()?'∞':S.hearts}</span></div></div></header>`}
 function nodeLabel(U,i){
   const nd=U.nodes[i],nl=U.nodes.filter(x=>x.type==='lesson').length;
   if(nd.type==='story')return['이야기',U.story.t+' · 대화를 듣고 이해했는지 확인해요'];
@@ -617,6 +651,7 @@ function nodeLabel(U,i){
   const bits=[];if(nd.k.length)bits.push('새 글자 '+nd.k.map(k=>k.f).join(' '));if(nd.w.length)bits.push('새 단어 '+nd.w.length+'개');if(nd.s.length)bits.push('문장 '+nd.s.length+'개');
   return[`레슨 ${i+1}/${nl}`,bits.join(' · ')]}
 function home(){
+  if(needLogin())return loginScreen();
   regen();
   const cid=S.course,c=C(cid);document.body.dataset.course=cid;
   let g=0;
@@ -646,7 +681,7 @@ function home(){
     <div class="stk"><button class="btn" data-act="vocab">단어장 열기</button><button class="ghost" data-act="favp" ${favItems(cid).length?'':'disabled'}>즐겨찾기 복습</button></div></div>
    <div class="box"><h3>기록 백업</h3><p class="mut">진도는 이 기기에만 저장돼요. 백업해 두면 다른 기기나 다른 브라우저에서 이어서 할 수 있어요.</p>
     <div class="stk"><button class="ghost" data-act="backup">백업하기</button><button class="ghost" data-act="restore">백업 불러오기</button></div></div>
-   <div class="box"><h3>하트</h3><p class="mut">${S.inf?'무제한 모드가 켜져 있어요.':S.hearts>=5?'하트가 가득 찼어요.':`다음 하트까지 약 ${nextHeartMin()}분 (30분마다 1개)`}</p>
+   <div class="box"><h3>하트</h3><p class="mut">${INF()?(isAdmin()?'관리자 모드: 하트가 무한이에요.':'무제한 모드가 켜져 있어요.'):S.hearts>=5?'하트가 가득 찼어요.':`다음 하트까지 약 ${nextHeartMin()}분 (30분마다 1개)`}</p>
     <button class="ghost" data-act="settings">설정</button></div>
   </aside></div>`;
   const cur=document.querySelector('.node.cur');
@@ -672,7 +707,7 @@ function startPractice(kind){
     const pick=[...new Set([...due,...rest])].slice(0,12);
     const q=pick.map(x=>anyEx(x,au));const m=exMatch(shuf(pick.filter(x=>x.kind==='w')));if(m)q.splice(2,0,m);return q}})}
 function next(){
-  if(!L.practice&&L.kind!=='story'&&!S.inf&&S.hearts<=0)return fail();
+  if(!L.practice&&L.kind!=='story'&&!INF()&&S.hearts<=0)return fail();
   if(!L.q.length)return finish();
   let e=L.q.shift();
   if(L.noAud&&e.aud)e={...e.fall(),cnt:e.cnt,tag:e.tag};
@@ -754,7 +789,7 @@ function footH(){
 function lesson(){
   const pct=Math.round(L.done/Math.max(1,L.total)*100);
   $('app').innerHTML=`<div class="lz"><div class="lh"><button class="x" data-act="quit" aria-label="그만하기">${I.x}</button><div class="bar"><i style="width:${pct}%"></i></div>
-   <span class="stat">${I.heart}${L.practice||L.kind==='story'||S.inf?'∞':S.hearts}</span></div><main class="lm" id="lm">${bodyH()}</main><footer class="lf ${L.fb?(L.fb.ok?'ok':'bad'):''}" id="lf">${footH()}</footer></div>`;
+   <span class="stat">${I.heart}${L.practice||L.kind==='story'||INF()?'∞':S.hearts}</span></div><main class="lm" id="lm">${bodyH()}</main><footer class="lf ${L.fb?(L.fb.ok?'ok':'bad'):''}" id="lf">${footH()}</footer></div>`;
   const inp=$('inp');if(inp&&!L.fb){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length)}
   if(L.fb||L.cur.k==='teach'||L.cur.k==='line'){const b=$('contb');if(b)b.focus({preventScroll:true})}}
 function refresh(){$('lm').innerHTML=bodyH();$('lf').innerHTML=footH()}
@@ -792,7 +827,7 @@ function check(skip){
   if(r.ok){if(e.cnt!==false)L.done++;beep(true);const sy=e.ansSay||(e.k==='tiles'&&e.cmp!=='ko'?e.items[0].say:null);if(sy)speak(sy)}
   else{beep(false);
     if(e.k==='speak'){if(e.cnt!==false)L.done++}
-    else{L.mist++;if(!L.practice&&!S.inf)loseHeart();
+    else{L.mist++;if(!L.practice&&!INF())loseHeart();
       const it=e.items[0];L.q.push(exTeach(it,'이전 실수',false));
       L.q.push({...e,tag:'이전 실수',opts:e.opts?shuf(e.opts):undefined,bank:e.bank?shuf(e.bank):undefined})}}
   save();lesson()}
@@ -976,7 +1011,11 @@ function doRestore(){
 
 function settings(){
   const tg=(k,l,d)=>`<div class="tg2"><div><b>${l}</b><div class="mut" style="font-size:14px">${d}</div></div><button class="sw" data-tg="${k}" aria-pressed="${!!S[k]}" aria-label="${l}"></button></div>`;
+  const u=me();
   modal(`<h2>설정</h2>
+  ${u?`<div class="tg2"><div><b>${esc(u.name)} <span class="rbadge ${u.role==='admin'?'':'m'}">${u.role==='admin'?'관리자':'회원'}</span></b><div class="mut" style="font-size:14px">아이디 ${esc(u.id)}${INF()?' · 하트 무한':''}</div></div><div class="seg"><button data-act="mypw">비밀번호 변경</button><button data-act="logout">로그아웃</button></div></div>
+  ${u.role==='admin'?`<div class="tg2"><div><b>회원 관리</b><div class="mut" style="font-size:14px">회원 ${A.users.length}명 · 추가·삭제·비밀번호 초기화·하트 무한</div></div><button class="btn" data-act="members" style="min-height:44px;padding:8px 16px">열기</button></div>`:''}`
+  :`<div class="tg2"><div><b>관리자 모드</b><div class="mut" style="font-size:14px">관리자 계정을 만들면 하트가 무한이 되고, 회원을 추가해 한 기기에서 각자 따로 공부할 수 있어요</div></div><button class="ghost" data-act="mkadmin">관리자 만들기</button></div>`}
   <div class="tg2"><div><b>하루 목표</b><div class="mut" style="font-size:14px">레슨 1개는 보통 10~15 XP</div></div><div class="seg">${[10,20,30,50].map(g=>`<button data-goal="${g}" aria-pressed="${S.goal===g}">${g}</button>`).join('')}</div></div>
   <div class="tg2"><div><b>하루 복습 상한</b><div class="mut" style="font-size:14px">며칠 쉬어도 복습이 한꺼번에 몰리지 않게 나눠요</div></div><div class="seg">${[[30,'30'],[60,'60'],[100,'100'],[0,'무제한']].map(([v,l])=>`<button data-dmax="${v}" aria-pressed="${S.dmax===v}">${l}</button>`).join('')}</div></div>
   ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">하루 넘게 공부하지 않으면 알려 줘요 (1일·3일·7일·14일·30일째)</div></div><button class="ghost" data-act="ntest">알림 테스트</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
@@ -985,10 +1024,106 @@ function settings(){
   ${tg('furi','후리가나','한자 위에 읽는 법을 작게 보여줘요')}
   ${tg('roma','로마자 항상 표시','일본어 문장 아래 로마자를 보여줘요')}
   ${tg('sfx','효과음','정답·오답 소리')}
-  ${tg('inf','하트 무제한','틀려도 하트가 줄지 않아요')}
+  ${A.users.length?'':tg('inf','하트 무제한','틀려도 하트가 줄지 않아요')}
   <div class="tg2"><div><b>기록 백업</b><div class="mut" style="font-size:14px">다른 기기로 진도를 옮길 때 써요</div></div><div class="seg"><button data-act="backup">백업</button><button data-act="restore">불러오기</button></div></div>
   <div class="tg2"><div><b>${C().name} 진행 초기화</b><div class="mut" style="font-size:14px">레슨 진행을 처음으로 돌려요</div></div><button class="ghost" data-act="reset">초기화</button></div>
   <div class="mrow"><button class="btn" data-act="mclose2">완료</button></div>`)}
+/* ---------- 회원 · 로그인 ---------- */
+function sha256(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=Array.from(new TextEncoder().encode(str)),l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];const w=new Array(64),r=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<b.length;o+=64){
+    for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+    for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0}
+    let[a,bb,c,d,e,f,g,h]=H;
+    for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&bb)^(a&c)^(bb&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0}
+    H=H.map((x,i)=>(x+[a,bb,c,d,e,f,g,h][i])|0)}
+  return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+const rndHex=n=>{const a=new Uint8Array(n);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*256|0}return Array.from(a,x=>x.toString(16).padStart(2,'0')).join('')};
+const pwHash=(salt,pw)=>{let h=salt+':'+pw;for(let i=0;i<500;i++)h=sha256(salt+h);return h};
+const setPw=(u,pw)=>{u.salt=rndHex(16);u.hash=pwHash(u.salt,pw)};
+const okPw=(u,pw)=>!!u&&pwHash(u.salt,pw)===u.hash;
+const ID_RE=/^[a-z0-9_.-]{3,20}$/;
+const val=id=>{const e=$(id);return e?e.value.trim():''};
+const ferr=(m,id='ferr')=>{const e=$(id);if(e)e.textContent=m;return false};
+let lgFail=0,lgUntil=0;
+function loginScreen(){
+  L=null;pop=null;document.body.dataset.course=S.course||'ja';
+  $('app').innerHTML=`<div class="res login">
+  <svg class="burst" viewBox="0 0 120 120"><rect x="14" y="20" width="92" height="66" rx="20" fill="var(--c)"/><path d="M38 86l-6 18 22-18z" fill="var(--c)"/><circle cx="42" cy="53" r="7" fill="#fff"/><circle cx="60" cy="53" r="7" fill="#fff"/><circle cx="78" cy="53" r="7" fill="#fff"/></svg>
+  <h1 style="color:var(--c);margin:0">하루말</h1><p class="mut" style="margin:0">회원 아이디로 로그인해 주세요</p>
+  <div class="fm"><label>아이디<input id="lgid" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label>비밀번호<input id="lgpw" type="password" autocomplete="current-password"></label>
+  <label class="ck"><input type="checkbox" id="lgkeep" ${A.keep?'checked':''}>로그인 유지</label><p class="ferr" id="ferr"></p></div>
+  <button class="btn" id="contb" data-act="login">로그인</button>
+  <button class="ghost" data-act="recover">관리자 비밀번호를 잊었어요</button></div>`;
+  setTimeout(()=>{const e=$('lgid');e&&e.focus&&e.focus()},50)}
+function enterAs(u){
+  A.cur=u.id;u.last=Date.now();saveA();loadS();regen();L=null;pop=null;home.scrolled=false;modal('');home();window.scrollTo(0,0);dbPull();
+  toast(`${u.name}님, 반가워요!${u.role==='admin'?' (관리자 · 하트 무한)':''}`)}
+function doLogin(){
+  if(Date.now()<lgUntil)return ferr(`잠시 후 다시 시도해 주세요 (${Math.ceil((lgUntil-Date.now())/1000)}초)`);
+  const id=val('lgid').toLowerCase(),pw=$('lgpw')?$('lgpw').value:'',u=A.users.find(x=>x.id===id);
+  if(!id||!pw)return ferr('아이디와 비밀번호를 입력해 주세요');
+  if(!okPw(u,pw)){lgFail++;if(lgFail>=5){lgUntil=Date.now()+30000;lgFail=0}return ferr('아이디 또는 비밀번호가 맞지 않아요')}
+  lgFail=0;A.keep=!!($('lgkeep')&&$('lgkeep').checked);enterAs(u)}
+function logout(){save();A.cur=null;saveA();S=defaults();dbReady=false;dbRef=null;modal('');loginScreen()}
+function pwFields(){return`<label>비밀번호 (4자 이상)<input id="f_pw" type="password" autocomplete="new-password"></label><label>비밀번호 확인<input id="f_pw2" type="password" autocomplete="new-password"></label>`}
+function chkPw(){const a=$('f_pw')?$('f_pw').value:'',b=$('f_pw2')?$('f_pw2').value:'';if(a.length<4)return ferr('비밀번호는 4자 이상으로 해 주세요');if(a!==b)return ferr('비밀번호 확인이 달라요');return a}
+function chkId(){const id=val('f_id').toLowerCase();if(!ID_RE.test(id))return ferr('아이디는 영문 소문자·숫자·_ . - 로 3~20자예요');if(A.users.some(u=>u.id===id))return ferr('이미 있는 아이디예요');return id}
+function mkAdminBox(){
+  modal(`<h2>관리자 계정 만들기</h2><p class="mut" style="margin:0 0 12px">지금까지의 학습 기록은 이 관리자 계정의 기록이 돼요. 관리자는 하트가 무한이고 회원을 관리할 수 있어요.</p>
+  <div class="fm"><label>아이디<input id="f_id" autocapitalize="none" spellcheck="false" placeholder="예: admin"></label><label>이름<input id="f_nm" maxlength="12" placeholder="화면에 보일 이름"></label>${pwFields()}<p class="ferr" id="ferr"></p></div>
+  <div class="mrow"><button class="ghost" data-act="settings">취소</button><button class="btn" data-act="mkadmin2" data-enter>만들기</button></div>`)}
+function mkAdmin(){
+  const id=chkId();if(!id)return;const pw=chkPw();if(!pw)return;
+  const u={id,name:val('f_nm')||id,role:'admin',legacy:true,created:Date.now(),last:Date.now()},code=rndHex(4).toUpperCase();
+  setPw(u,pw);u.rsalt=rndHex(16);u.rhash=pwHash(u.rsalt,code);
+  A.users.push(u);A.cur=id;A.keep=true;saveA();save();dbPull();
+  modal(`<h2>관리자 계정이 만들어졌어요</h2><p style="margin:0">비밀번호를 잊었을 때 쓰는 <b>복구 코드</b>예요. 사진을 찍거나 메모해 두세요. 이 화면을 닫으면 다시 볼 수 없어요.</p>
+  <div class="rcode">${code}</div><div class="mrow"><button class="ghost" data-act="cpcode" data-code="${code}">복사</button><button class="btn" data-act="mclose2">확인했어요</button></div>`)}
+function recoverBox(){
+  modal(`<h2>관리자 비밀번호 재설정</h2><p class="mut" style="margin:0 0 12px">관리자 계정을 만들 때 받은 8자리 복구 코드를 입력해 주세요.</p>
+  <div class="fm"><label>관리자 아이디<input id="f_id" autocapitalize="none" spellcheck="false"></label><label>복구 코드<input id="f_rc" autocapitalize="characters" spellcheck="false"></label>${pwFields()}<p class="ferr" id="ferr"></p></div>
+  <div class="mrow"><button class="ghost" data-act="mclose3">취소</button><button class="btn" data-act="recover2" data-enter>재설정</button></div>`)}
+function recover(){
+  if(Date.now()<lgUntil)return ferr('잠시 후 다시 시도해 주세요');
+  const u=A.users.find(x=>x.id===val('f_id').toLowerCase()&&x.role==='admin'&&x.rhash),code=val('f_rc').toUpperCase().replace(/\s/g,'');
+  if(!u||pwHash(u.rsalt,code)!==u.rhash){lgFail++;if(lgFail>=5){lgUntil=Date.now()+30000;lgFail=0}return ferr('아이디 또는 복구 코드가 맞지 않아요')}
+  const pw=chkPw();if(!pw)return;setPw(u,pw);saveA();modal('');loginScreen();toast('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요')}
+function myPwBox(){
+  modal(`<h2>비밀번호 변경</h2><div class="fm"><label>지금 비밀번호<input id="f_old" type="password" autocomplete="current-password"></label>${pwFields()}<p class="ferr" id="ferr"></p></div>
+  <div class="mrow"><button class="ghost" data-act="settings">취소</button><button class="btn" data-act="mypw2" data-enter>바꾸기</button></div>`)}
+function myPw(){const u=me();if(!okPw(u,$('f_old').value))return ferr('지금 비밀번호가 맞지 않아요');const pw=chkPw();if(!pw)return;setPw(u,pw);saveA();toast('비밀번호를 바꿨어요');settings()}
+function memStat(u){
+  let d=null;try{d=u.id===A.cur?S:JSON.parse(localStorage.getItem(pkey(u))||'null')}catch(e){}
+  if(!d)return'아직 학습 기록이 없어요';
+  const cnt=Object.values(d.prog||{}).reduce((a,p)=>a+Object.values(p||{}).reduce((x,y)=>x+(+y||0),0),0);
+  return`XP ${d.xp||0} · 연속 ${d.streak||0}일 · 끝낸 단계 ${cnt}개${d.last?` · 마지막 학습 ${esc(d.last)}`:''}`}
+let memEdit=null;
+function membersBox(){
+  if(!isAdmin())return settings();
+  const rows=A.users.map(u=>{const self=u.id===A.cur,adm=u.role==='admin';
+    return`<div class="mem"><div style="min-width:0;flex:1 1 180px"><b>${esc(u.name)}</b> <span class="rbadge ${adm?'':'m'}">${adm?'관리자':'회원'}</span>${self?' <small>(나)</small>':''}<br><small>@${esc(u.id)}${!adm&&u.inf?' · 하트 무한':''}</small><div class="mut" style="font-size:13px">${memStat(u)}</div></div>
+    <div class="seg">${adm?'':`<button data-act="minf" data-uid="${esc(u.id)}" aria-pressed="${!!u.inf}">하트 ∞</button>`}<button data-act="mpw" data-uid="${esc(u.id)}">비번 초기화</button>${self?'':`<button data-act="mdel" data-uid="${esc(u.id)}">삭제</button>`}</div></div>`}).join('');
+  modal(`<h2>회원 관리</h2>${rows}
+  <h3 style="margin:18px 0 8px">회원 추가</h3>
+  <div class="fm" style="width:100%"><label>아이디<input id="f_id" autocapitalize="none" spellcheck="false"></label><label>이름<input id="f_nm" maxlength="12"></label>${pwFields()}
+  <label class="ck"><input type="checkbox" id="f_adm">관리자로 만들기 (하트 무한 · 회원 관리 권한)</label><label class="ck"><input type="checkbox" id="f_inf">하트 무한 (회원)</label><p class="ferr" id="ferr"></p></div>
+  <div class="mrow"><button class="ghost" data-act="settings">닫기</button><button class="btn" data-act="madd" data-enter>추가</button></div>`)}
+function memAdd(){
+  if(!isAdmin())return;const id=chkId();if(!id)return;const pw=chkPw();if(!pw)return;
+  const adm=!!($('f_adm')&&$('f_adm').checked),u={id,name:val('f_nm')||id,role:adm?'admin':'member',inf:!!($('f_inf')&&$('f_inf').checked),created:Date.now(),last:0};
+  setPw(u,pw);A.users.push(u);saveA();membersBox();toast(`${u.name}님을 추가했어요`)}
+function memPwBox(uid){const u=A.users.find(x=>x.id===uid);if(!u||!isAdmin())return;memEdit=uid;
+  modal(`<h2>${esc(u.name)} 비밀번호 초기화</h2><div class="fm">${pwFields()}<p class="ferr" id="ferr"></p></div><div class="mrow"><button class="ghost" data-act="members">취소</button><button class="btn" data-act="mpw2" data-enter>바꾸기</button></div>`)}
+function memDelBox(uid){const u=A.users.find(x=>x.id===uid);if(!u||!isAdmin())return;memEdit=uid;
+  modal(`<h2>${esc(u.name)}(@${esc(u.id)}) 회원을 삭제할까요?</h2><p class="mut">이 회원의 학습 기록도 이 기기에서 함께 지워져요.</p><div class="mrow"><button class="ghost" data-act="members">취소</button><button class="btn" data-act="mdel2" style="background:var(--bad);box-shadow:0 4px 0 var(--badd)">삭제</button></div>`)}
+function memDel(){const u=A.users.find(x=>x.id===memEdit);if(!u||!isAdmin()||u.id===A.cur)return membersBox();
+  if(u.role==='admin'&&A.users.filter(x=>x.role==='admin').length<2)return membersBox();
+  try{localStorage.removeItem(pkey(u))}catch(e){}A.users=A.users.filter(x=>x!==u);saveA();membersBox();toast('삭제했어요')}
 function confirmBox(msg,yes,act){modal(`<h2>${msg}</h2><div class="mrow"><button class="ghost" data-act="mclose2">취소</button><button class="btn" data-act="${act}" style="background:var(--bad);box-shadow:0 4px 0 var(--badd)">${yes}</button></div>`)}
 let pendJump=null;
 
@@ -1073,13 +1208,31 @@ document.addEventListener('click',ev=>{
     case'reset':confirmBox(`${C().name} 진행을 처음으로 돌릴까요?`,'초기화','doreset');break;
     case'doreset':S.prog[S.course]={};S.mis[S.course]={};save();modal('');home();break;
     case'dojump':{const[u,n]=pendJump,c=C();c.units.forEach((U,i)=>{if(i<u)prog(S.course)[U.key]=U.nodes.length});const U=c.units[u];prog(S.course)[U.key]=Math.max(done(S.course,U),n);pop=null;save();modal('');home();break}
-    case'mclose2':modal('');if(!L)home();break;
+    case'mclose2':modal('');if(needLogin())loginScreen();else if(!L)home();break;
+    case'mclose3':modal('');break;
+    case'login':doLogin();break;
+    case'logout':logout();break;
+    case'recover':recoverBox();break;
+    case'recover2':recover();break;
+    case'mkadmin':mkAdminBox();break;
+    case'mkadmin2':mkAdmin();break;
+    case'cpcode':try{navigator.clipboard.writeText(d.code);toast('복사했어요')}catch(e){}break;
+    case'mypw':myPwBox();break;
+    case'mypw2':myPw();break;
+    case'members':membersBox();break;
+    case'madd':memAdd();break;
+    case'minf':{const u=A.users.find(x=>x.id===d.uid);if(u&&isAdmin()){u.inf=!u.inf;saveA();membersBox()}}break;
+    case'mpw':memPwBox(d.uid);break;
+    case'mpw2':{const u=A.users.find(x=>x.id===memEdit);const pw=chkPw();if(u&&pw&&isAdmin()){setPw(u,pw);saveA();membersBox();toast('비밀번호를 바꿨어요')}}break;
+    case'mdel':memDelBox(d.uid);break;
+    case'mdel2':memDel();break;
     case'mclose':if(ev.target===t){modal('');if(!L)home()}break}
 });
 document.addEventListener('change',ev=>{if(ev.target.id==='bkfile'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>{const ta=$('bkin');if(ta)ta.value=String(r.result).trim();toast('파일을 읽었어요. [불러오기]를 눌러 주세요')};r.readAsText(ev.target.files[0])}});
 document.addEventListener('input',ev=>{const mk=ev.target.dataset&&ev.target.dataset.my;if(mk){const[id,k]=mk.split(':');myVals(id)[k]=ev.target.value;clearTimeout(myans.t);myans.t=setTimeout(save,600);myRefresh();return}
   if(ev.target.id==='vq'){V.q=ev.target.value;const l=$('vlist');if(l)l.innerHTML=vList();return}if(ev.target.id==='inp'&&L){L.typed=ev.target.value;const b=document.querySelector('[data-act=check]');if(b)b.disabled=!canCheck()}});
 document.addEventListener('keydown',ev=>{
+  if(ev.key==='Enter'&&ev.target.tagName==='INPUT'&&document.querySelector('.modal [data-enter]')){ev.preventDefault();document.querySelector('.modal [data-enter]').click();return}
   if(document.querySelector('.modal')){if(ev.key==='Escape'){modal('');if(!L)home()}return}
   if(!L){const b=$('contb');if(ev.key==='Enter'&&b&&document.activeElement!==b)b.click();return}
   if(ev.key==='Enter'){ev.preventDefault();const k=L.cur.k;if(L.fb||k==='teach'||k==='line')cont();else check(false);return}
@@ -1095,7 +1248,7 @@ setInterval(()=>{if(regen()){save();if(!L)home()}},30000);
   }catch(e){$('app').innerHTML='<p style="padding:40px;text-align:center">학습 내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>';return}
   COURSES.ja=build('ja');COURSES.en=build('en');COURSES.ko=build('ko');COURSES.etc=build('etc');
   if(regen())save();
-  home();
+  needLogin()?loginScreen():home();
   if(AND())setTimeout(()=>checkUpdate(false),2500);
   setTimeout(()=>{if(!canSpeak())toast('이 화면에서는 소리를 낼 수 없어요. 휴대폰의 크롬이나 사파리에서 링크를 열어 보세요.')},5000);
   if(!window.claude||!window.claude.use)return;
@@ -1104,12 +1257,7 @@ setInterval(()=>{if(regen()){save();if(!L)home()}},30000);
   try{
     const db=await window.claude.use('db'),us=await window.claude.use('user');if(!db||!us)return;
     const id=await us.id();if(!id)return;
-    dbRef=db.collection('data/users/'+id).doc('progress2');
-    const snap=await dbRef.get();if(snap.metadata&&snap.metadata.fromCache)return;
-    const dd=snap.exists?snap.data():null;
-    if(dd&&dd.updated>S.updated){S=Object.assign(defaults(),JSON.parse(dd.json));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}regen();if(!L)home()}
-    dbReady=true;
-    if(S.updated&&(!dd||dd.updated<S.updated))dbRef.set({json:JSON.stringify(S),updated:S.updated}).catch(()=>{});
+    dbCol=db.collection('data/users/'+id);await dbPull();
   }catch(e){}
 })();
 }
