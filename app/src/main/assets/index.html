@@ -572,12 +572,24 @@ function exFill(s){
 function exSpeak(it){return{k:'speak',title:'소리 내어 말해보세요',show:it.kind==='s'?{sent:it,spk:true,sub:it.m}:{html:tgtH(it),big:true,spk:true,sub:first(it.m)},say:sayOf(it),targets:it.kind==='s'?[it.say,it.tok.map(t=>t.r).join('')]:[it.f,it.r],items:[it]}}
 const speakOn=()=>false;
 
-function wordEx(w,au){const f=[exReverse,exTypeW,exMeaning];if(au&&!isKo(L.cid))f.push(exListen);return rnd(f)(w)}
+function wordEx(w,au){if(L&&L.cid==='etc')return rnd([exMeaning,exReverse])(w);const f=[exReverse,exTypeW,exMeaning];if(au&&!isKo(L.cid))f.push(exListen);return rnd(f)(w)}
 function lvlOf(it){const b=(S.srs[it.id]||{}).b||0;let v=b<=1?0:b<=3?1:2;if(L&&L.hot>=5)v++;if(L&&L.cold>=2)v--;return Math.max(0,Math.min(2,v))}
+/* 기타(공감 대화): 문장을 조립하지 않고, 상황에 알맞은 말·마음을 고르는 객관식 */
+const isEtc=()=>L&&L.cid==='etc';
+function sentDis(s,n){const all=C(L.cid).all.filter(x=>x.kind==='s'&&x.id!==s.id&&x.disp!==s.disp&&first(x.m)!==first(s.m)),
+    near=shuf(all.filter(x=>x.u===s.u)),far=shuf(all.filter(x=>x.u!==s.u)),out=[],seen=new Set([first(s.m),s.disp]);
+  for(const x of[...near.slice(0,1),...far,...near.slice(1)]){if(seen.has(first(x.m))||seen.has(x.disp))continue;seen.add(first(x.m));seen.add(x.disp);out.push(x);if(out.length>=n)break}
+  return out}
+function exSayPick(s){const ds=sentDis(s,3);
+  return{k:'choice',title:'이 마음을 전하기에 가장 알맞은 말은?',show:{text:first(s.m),label:'전하고 싶은 마음'},
+    opts:shuf([s,...ds]).map(o=>({key:o.id,h:esc(o.disp),say:o.say})),ans:s.id,items:[s],ansSay:s.say,sol:s.disp}}
+function exIntentPick(s){return{k:'choice',title:'이 말에 담긴 마음으로 알맞은 것은?',show:{text:s.disp,label:'이렇게 말했어요'},say:s.say,opts:shuf([s,...sentDis(s,3)]).map(o=>({key:first(o.m),h:esc(first(o.m)),say:''})),ans:first(s.m),items:[s],ansSay:s.say}}
+const etcEx=it=>it.kind==='s'?rnd([exSayPick,exSayPick,exIntentPick])(it):rnd([exMeaning,exReverse])(it);
 function anyEx(it,au){
   const v=lvlOf(it);
   if(it.kind==='k')return rnd(v===0?[exKanaRead,exKanaPick]:au?[exKanaListen,exReverse]:[exKanaRead,exReverse])(it);
   if(it.kind==='q')return exQuiz(it);
+  if(isEtc())return etcEx(it);
   if(it.kind==='w'){
     if(v===0)return rnd([exMeaning,exReverse])(it);
     if(v===1)return rnd(au&&!isKo(L.cid)?[exListen,exReverse]:[exReverse,exMeaning])(it);
@@ -588,11 +600,11 @@ function anyEx(it,au){
   const small=it.tok.length<=9;
   if(L.cid==='en')return au&&small&&Math.random()<.5?exDictate(it):exTypeS(it);
   return au&&small?exDictate(it):(exFill(it)||exBuild(it))}
-function harder(e){const it=e.items&&e.items.length===1?e.items[0]:null;if(!it||e.k!=='choice'||e.aud)return null;
+function harder(e){const it=e.items&&e.items.length===1?e.items[0]:null;if(isEtc()||!it||e.k!=='choice'||e.aud)return null;
   if(it.kind==='w')return exTypeW(it);
   if(it.kind==='s'&&L.cid==='en')return exTypeS(it);
   if(it.kind==='s'){const fl=exFill(it);return fl}return null}
-function easier(e){const it=e.items&&e.items.length===1?e.items[0]:null;if(!it||e.k!=='type')return null;
+function easier(e){const it=e.items&&e.items.length===1?e.items[0]:null;if(isEtc()||!it||e.k!=='type')return null;
   if(it.kind==='w')return exMeaning(it);if(it.kind==='s')return exBuild(it);return null}
 function exShadow(s){return{k:'shadow',title:'듣고 소리 내어 따라 말해 보세요',show:{sent:s,spk:true,sub:isKo(L.cid)?'':s.m},say:s.say,items:[s]}}
 function shAct(a){const e=L.cur;if(!e||e.k!=='shadow')return;
@@ -623,7 +635,8 @@ function genLesson(U,nd){
   nd.w.forEach(w=>{if(kanaUnit&&L.cid==='ja')A.push(exWordRead(w));A.push(exTeach(w,isKo(L.cid)?'새 낱말':'새 단어'));if(!kanaUnit)A.push(exMeaning(w))});
   nd.w.forEach(w=>P.push(kanaUnit?exMeaning(w):wordEx(w,au)));
   if(nd.w.length>=3){const m=exMatch(shuf([...nd.w,...shuf(L.pool.filter(x=>x.kind==='w')).slice(0,2)]));if(m)P.push(m)}
-  if(isKo(L.cid))nd.s.forEach(s=>{B.push(exTeach(s,'새 표현'));P.push(exBuild(s));const f=exFill(s);if(f)R.push(f)});
+  if(L.cid==='etc')nd.s.forEach(s=>{B.push(exTeach(s,'새 표현'));P.push(exSayPick(s));R.push(exIntentPick(s))});
+  else if(isKo(L.cid))nd.s.forEach(s=>{B.push(exTeach(s,'새 표현'));P.push(exBuild(s));const f=exFill(s);if(f)R.push(f)});
   else nd.s.forEach((s,i)=>{B.push(exBuildKo(s,'새 문장'));P.push(au&&i%2?exListenBuild(s):exBuild(s));const f=exFill(s);if(f)R.push(f);if(L.cid==='en')R.push(exTypeS(s))});
   if(au&&!isKo(L.cid)){const ds=nd.s.filter(s=>s.tok.length<=9);if(ds.length)P.unshift(exDictate(rnd(ds)))}
   if(speakOn()){const t=nd.s.length?rnd(nd.s):nd.w.length?rnd(nd.w):null;if(t)P.push(exSpeak(t))}
@@ -638,6 +651,7 @@ function genReview(U){
   const au=audioOn(),items=[...U.K,...U.W,...U.S],out=[];
   shuf(items).forEach(it=>{
     if(it.kind==='k')out.push(rnd(au?[exKanaRead,exKanaListen,exReverse]:[exKanaRead,exReverse])(it));
+    else if(L.cid==='etc')out.push(etcEx(it));
     else if(it.kind==='w')out.push(rnd(au?[exReverse,exListen,exTypeW]:[exReverse,exTypeW])(it));
     else{const f=[exBuild];if(au&&!isKo(L.cid))f.push(exListenBuild);if(L.cid==='en')f.push(exTypeS);if(au&&!isKo(L.cid)&&it.tok.length<=9)f.push(exDictate);const x=rnd(f)(it);out.push(x);const fl=exFill(it);if(fl&&Math.random()<.5)out.push(fl)}});
   const m=exMatch(shuf(U.W.length?U.W:U.K),!U.W.length);
