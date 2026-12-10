@@ -7,6 +7,9 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -19,17 +22,23 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import org.json.JSONObject;
+
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 11;
     private static final int REQ_NOTI = 12;
+    private static final int REQ_MIC = 13;
     private static final String START_URL = "https://appassets.androidplatform.net/assets/index.html";
 
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private ValueCallback<Uri[]> fileCallback;
+    private SpeechRecognizer recognizer;
+    private String pendingLang;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,6 +114,67 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- 말하기 코칭: 음성 인식 ----------
+    private void hear(String type, String text) {
+        final String js = "window.__hmListen&&window.__hmListen(" + JSONObject.quote(type) + "," + JSONObject.quote(text == null ? "" : text) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    private void startListening(String lang) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingLang = lang;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        try {
+            if (tts != null) tts.stop();
+            if (recognizer == null) {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+                recognizer.setRecognitionListener(new RecognitionListener() {
+                    @Override public void onReadyForSpeech(Bundle b) { hear("ready", ""); }
+                    @Override public void onBeginningOfSpeech() { }
+                    @Override public void onRmsChanged(float v) { }
+                    @Override public void onBufferReceived(byte[] bytes) { }
+                    @Override public void onEndOfSpeech() { hear("end", ""); }
+                    @Override public void onError(int code) { hear("error", String.valueOf(code)); }
+                    @Override public void onResults(Bundle b) {
+                        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        hear("final", r != null && !r.isEmpty() ? r.get(0) : "");
+                    }
+                    @Override public void onPartialResults(Bundle b) {
+                        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                        if (r != null && !r.isEmpty()) hear("partial", r.get(0));
+                    }
+                    @Override public void onEvent(int t, Bundle b) { }
+                });
+            }
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null ? "en-US" : lang);
+            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+            recognizer.startListening(i);
+        } catch (Exception e) {
+            hear("error", "start");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED && pendingLang != null) {
+                String l = pendingLang;
+                pendingLang = null;
+                startListening(l);
+            } else {
+                pendingLang = null;
+                hear("denied", "");
+            }
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -124,6 +194,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) { tts.stop(); tts.shutdown(); }
+        if (recognizer != null) { try { recognizer.destroy(); } catch (Exception ignored) { } }
         super.onDestroy();
     }
 
@@ -154,6 +225,21 @@ public class MainActivity extends Activity {
                     first = false;
                 }
             } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
+        public boolean canListen() {
+            return SpeechRecognizer.isRecognitionAvailable(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void listen(String lang) {
+            runOnUiThread(() -> startListening(lang));
+        }
+
+        @JavascriptInterface
+        public void stopListen() {
+            runOnUiThread(() -> { if (recognizer != null) { try { recognizer.stopListening(); } catch (Exception ignored) { } } });
         }
 
         @JavascriptInterface
