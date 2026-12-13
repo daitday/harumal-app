@@ -106,6 +106,13 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        Reminders.reschedule(getApplicationContext());
+        if (web != null) web.evaluateJavascript("window.__hmResume&&window.__hmResume()", null);
+    }
+
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_FILE && fileCallback != null) {
@@ -275,6 +282,48 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void testNotify() {
             Reminders.scheduleTest(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String getReminder() {
+            return Reminders.cfgJson(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public String setReminder(String json) {
+            return Reminders.saveCfg(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public boolean notiOk() {
+            return Reminders.notiOk(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public boolean exactOk() {
+            return Reminders.exactOk(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void openNotiSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    startActivity(i);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
+        public void openExactSettings() {
+            if (Build.VERSION.SDK_INT < 31) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (Exception ignored) { }
+            });
         }
     }
 }

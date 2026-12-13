@@ -194,7 +194,7 @@ textarea,input.ti{width:100%;font:18px/1.5 "Noto Sans KR",sans-serif;border:2px 
 .sw{width:56px;height:32px;border-radius:16px;border:0;background:var(--lock);position:relative;flex:none}
 .sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .sw[aria-pressed=true]{background:var(--c)}.sw[aria-pressed=true]::after{left:28px}
-.seg{display:flex;gap:6px}.seg button{border:2px solid var(--line);border-radius:10px;background:var(--card);min-width:44px;min-height:40px;font-weight:700}
+.seg{display:flex;gap:6px}.seg.segw{flex-wrap:wrap;margin-top:8px}.seg.segw button{padding:0 12px}.rmblk{padding:14px 0;border-top:1px solid var(--line)}.rmtimes{display:flex;flex-direction:column;gap:8px;margin-top:8px;align-items:flex-start}.rmt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.rmt input[type=time]{font:inherit;font-size:16px;padding:8px 8px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.rmwarn{background:color-mix(in srgb,#f5a623 16%,var(--card));border-radius:12px;padding:12px;margin:10px 0;font-size:14px;line-height:1.5;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.seg button{border:2px solid var(--line);border-radius:10px;background:var(--card);min-width:44px;min-height:40px;font-weight:700}
 .seg button[aria-pressed=true]{border-color:var(--c);color:var(--c);background:var(--ct)}
 .vb{max-width:820px;margin:auto;padding:20px max(4vw,14px) 80px}
 .today{display:flex;align-items:center;justify-content:space-between;gap:14px;border:2px solid var(--c);background:var(--ct);border-radius:18px;padding:16px 18px;margin-bottom:22px}
@@ -1123,7 +1123,7 @@ function settings(){
   :`<div class="tg2"><div><b>관리자 모드</b><div class="mut" style="font-size:14px">관리자 계정을 만들면 하트가 무한이 되고, 회원을 추가해 한 기기에서 각자 따로 공부할 수 있어요</div></div><button class="ghost" data-act="mkadmin">관리자 만들기</button></div>`}
   <div class="tg2"><div><b>하루 목표</b><div class="mut" style="font-size:14px">레슨 1개는 보통 10~15 XP</div></div><div class="seg">${[10,20,30,50].map(g=>`<button data-goal="${g}" aria-pressed="${S.goal===g}">${g}</button>`).join('')}</div></div>
   <div class="tg2"><div><b>하루 복습 상한</b><div class="mut" style="font-size:14px">며칠 쉬어도 복습이 한꺼번에 몰리지 않게 나눠요</div></div><div class="seg">${[[30,'30'],[60,'60'],[100,'100'],[0,'무제한']].map(([v,l])=>`<button data-dmax="${v}" aria-pressed="${S.dmax===v}">${l}</button>`).join('')}</div></div>
-  ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">하루 넘게 공부하지 않으면 알려 줘요 (1일·3일·7일·14일·30일째)</div></div><button class="ghost" data-act="ntest">알림 테스트</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
+  ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">${esc(rmSummary())}</div></div><button class="btn" data-act="alarm" style="min-height:44px;padding:8px 16px">설정</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
   ${tg('listen','듣기 문제','음성을 듣고 푸는 문제를 내요')}
   ${tg('shadow','따라 말하기','레슨 끝에 소리 내어 따라 말하고 스스로 확인해요')}
   ${tg('furi','후리가나','한자 위에 읽는 법을 작게 보여줘요')}
@@ -1133,6 +1133,37 @@ function settings(){
   <div class="tg2"><div><b>기록 백업</b><div class="mut" style="font-size:14px">다른 기기로 진도를 옮길 때 써요</div></div><div class="seg"><button data-act="backup">백업</button><button data-act="restore">불러오기</button></div></div>
   <div class="tg2"><div><b>${C().name} 진행 초기화</b><div class="mut" style="font-size:14px">레슨 진행을 처음으로 돌려요</div></div><button class="ghost" data-act="reset">초기화</button></div>
   <div class="mrow"><button class="btn" data-act="mclose2">완료</button></div>`)}
+/* ---------- 학습 알림 설정 (안드로이드 앱) ---------- */
+const RM_GAP=[[30,'30분'],[60,'1시간'],[120,'2시간'],[180,'3시간'],[360,'6시간'],[720,'12시간'],[1440,'하루'],[2880,'이틀']];
+const RM_REP=[[0,'점점 길게'],[30,'30분'],[60,'1시간'],[120,'2시간'],[180,'3시간'],[360,'6시간'],[720,'12시간'],[1440,'하루']];
+let RM=null;
+function rmLoad(){try{RM=JSON.parse(AND().getReminder())}catch(e){RM={on:true,gap:1440,rep:0,times:[],quiet:true,qs:'22:00',qe:'09:00'}}if(!Array.isArray(RM.times))RM.times=[];return RM}
+function rmSave(){const o={on:!!RM.on,gap:RM.gap,rep:RM.rep,times:RM.times.filter(Boolean),quiet:!!RM.quiet,qs:RM.qs,qe:RM.qe};
+  try{RM=JSON.parse(AND().setReminder(JSON.stringify(o)))}catch(e){}}
+const rmLbl=(L,v)=>(L.find(x=>x[0]===v)||[0,v>=60?Math.round(v/60)+'시간':v+'분'])[1];
+function ampm(t){const[h,m]=String(t).split(':').map(Number);return`${h<12?'오전':'오후'} ${h%12||12}:${String(m).padStart(2,'0')}`}
+function rmSummary(){if(!AND()||!AND().getReminder)return'공부를 쉬면 알려 줘요';const r=rmLoad();if(!r.on)return'꺼져 있어요';
+  const a=[`쉰 지 ${rmLbl(RM_GAP,r.gap)} 뒤`+(r.rep?`, 이후 ${rmLbl(RM_REP,r.rep)}마다`:'')];if(r.times.length)a.push('매일 '+r.times.map(ampm).join(', '));return a.join(' · ')}
+function rmNext(r){if(!r.on||!r.next)return'';const d=new Date(r.next),n=new Date(),t0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(),dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()-t0)/864e5);
+  const day=dd===0?'오늘':dd===1?'내일':dd===2?'모레':`${d.getMonth()+1}월 ${d.getDate()}일`;return`${day} ${ampm(d.getHours()+':'+d.getMinutes())}`}
+function alarmSet(){const r=RM||rmLoad(),A2=AND();let noti=true,exact=true;try{noti=A2.notiOk();exact=A2.exactOk()}catch(e){}
+  const seg=(L,k)=>`<div class="seg segw">${L.map(([v,l])=>`<button data-rm="${k}:${v}" aria-pressed="${r[k]===v}">${l}</button>`).join('')}</div>`;
+  const nx=rmNext(r);
+  modal(`<h2>학습 알림</h2>
+  ${noti?'':`<div class="rmwarn">휴대폰 설정에서 하루말 알림이 꺼져 있어요. 켜야 알림이 와요.<button class="ghost" data-act="rmnoti">알림 켜러 가기</button></div>`}
+  <div class="tg2"><div><b>알림 받기</b><div class="mut" style="font-size:14px">${r.on?(nx?'다음 알림: '+esc(nx):'공부를 한 번 하면 알림이 예약돼요'):'알림을 보내지 않아요'}</div></div><button class="sw" data-act="rmon" aria-pressed="${!!r.on}" aria-label="알림 받기"></button></div>
+  ${r.on?`
+  <div class="rmblk"><b>공부를 쉰 지 얼마나 지나면 알릴까요?</b><div class="mut" style="font-size:14px">마지막으로 공부한 때부터 세요</div>${seg(RM_GAP,'gap')}</div>
+  <div class="rmblk"><b>그래도 안 하면 얼마마다 다시 알릴까요?</b><div class="mut" style="font-size:14px">'점점 길게'는 3일·7일·14일·30일째에 알려요. 공부하면 바로 멈춰요</div>${seg(RM_REP,'rep')}</div>
+  <div class="rmblk"><b>매일 정해진 시간에도 알릴까요?</b><div class="mut" style="font-size:14px">그날 아직 공부하지 않았을 때만 울려요 (최대 3개)</div>
+    <div class="rmtimes">${r.times.map((t,i)=>`<div class="rmt"><input type="time" value="${esc(t)}" data-rmt="${i}" aria-label="알림 시각 ${i+1}"><button class="ghost" data-rmdel="${i}" aria-label="삭제">삭제</button></div>`).join('')}
+    ${r.times.length<3?`<button class="ghost" data-act="rmadd">+ 시간 추가</button>`:''}</div></div>
+  <div class="rmblk"><div class="tg2" style="border:0;padding:0"><div><b>방해 금지 시간</b><div class="mut" style="font-size:14px">이 시간에는 쉼 알림을 미뤘다가 끝나면 보내요</div></div><button class="sw" data-act="rmquiet" aria-pressed="${!!r.quiet}" aria-label="방해 금지 시간"></button></div>
+    ${r.quiet?`<div class="rmt"><input type="time" value="${esc(r.qs)}" data-rmq="qs" aria-label="시작"><span>~</span><input type="time" value="${esc(r.qe)}" data-rmq="qe" aria-label="끝"></div>`:''}</div>
+  ${exact?'':`<div class="rmwarn">지금은 휴대폰이 배터리를 아끼느라 몇 분 늦게 울릴 수 있어요. 정확한 시각에 울리게 하려면 '알람 및 리마인더'를 허용해 주세요.<button class="ghost" data-act="rmexact">허용하러 가기</button></div>`}
+  `:''}
+  <div class="mrow"><button class="ghost" data-act="ntest">알림 테스트</button><button class="btn" data-act="rmdone">완료</button></div>`)}
+window.__hmResume=()=>{if(document.querySelector('.rmblk,.rmwarn')||(RM&&$('modal').innerHTML.includes('학습 알림</h2>'))){rmLoad();alarmSet()}};
 /* ---------- 회원 · 로그인 ---------- */
 function sha256(str){
   const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -1269,6 +1300,8 @@ document.addEventListener('click',ev=>{
   if(d.mr&&L){matchClick('r',+d.mr);return}
   if(d.tg){S[d.tg]=!S[d.tg];save();settings();return}
   if(d.goal){S.goal=+d.goal;save();settings();return}
+  if(d.rm){const[k,v]=d.rm.split(':');RM[k]=+v;rmSave();alarmSet();return}
+  if(d.rmdel){RM.times.splice(+d.rmdel,1);rmSave();alarmSet();return}
   if(d.dmax!==undefined){S.dmax=+d.dmax;save();settings();return}
   if(d.fav){const f=S.fav||(S.fav={});if(f[d.fav])delete f[d.fav];else f[d.fav]=1;save();t.setAttribute('aria-pressed',!!f[d.fav]);if(V.f==='fav'&&$('vlist'))$('vlist').innerHTML=vList();return}
   if(d.vf){V.f=d.vf;vocab();return}
@@ -1299,6 +1332,13 @@ document.addEventListener('click',ev=>{
     case'mycopy':{const T=MYT.find(x=>x.id===MY.t),tx=myText(T,true).join(' ');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(tx).then(()=>toast('답변을 복사했어요')).catch(()=>toast('복사하지 못했어요'));else toast('복사하지 못했어요');break}
     case'favp':startPractice('fav');break;
     case'updchk':checkUpdate(true);break;
+    case'alarm':rmLoad();alarmSet();break;
+    case'rmon':RM.on=!RM.on;rmSave();alarmSet();break;
+    case'rmquiet':RM.quiet=!RM.quiet;rmSave();alarmSet();break;
+    case'rmadd':{const used=new Set(RM.times),c=['20:00','08:00','12:30','21:30','07:30'].find(x=>!used.has(x))||'20:00';RM.times.push(c);rmSave();alarmSet();break}
+    case'rmnoti':try{AND().openNotiSettings()}catch(e){}break;
+    case'rmexact':try{AND().openExactSettings()}catch(e){}break;
+    case'rmdone':settings();break;
     case'doupd':try{AND().openUrl(APK_URL);modal('')}catch(e){toast('열 수 없어요')}break;
     case'ntest':try{AND().testNotify();toast('5초 뒤에 테스트 알림이 와요')}catch(e){toast('알림을 보낼 수 없어요')}break;
     case'today':modal('');if(!todayList(S.course).length){toast('오늘 복습할 항목이 없어요');L=null;home();break}startPractice('today');break;
@@ -1335,7 +1375,7 @@ document.addEventListener('click',ev=>{
     case'mdel2':memDel();break;
     case'mclose':if(ev.target===t){modal('');if(!L)home()}break}
 });
-document.addEventListener('change',ev=>{if(ev.target.id==='bkfile'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>{const ta=$('bkin');if(ta)ta.value=String(r.result).trim();toast('파일을 읽었어요. [불러오기]를 눌러 주세요')};r.readAsText(ev.target.files[0])}});
+document.addEventListener('change',ev=>{const te=ev.target;if(te.dataset&&(te.dataset.rmt!==undefined||te.dataset.rmq)&&RM){if(!/^\d\d:\d\d$/.test(te.value))return;if(te.dataset.rmq)RM[te.dataset.rmq]=te.value;else RM.times[+te.dataset.rmt]=te.value;rmSave();alarmSet();toast('알림 시간을 바꿨어요');return}if(ev.target.id==='bkfile'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>{const ta=$('bkin');if(ta)ta.value=String(r.result).trim();toast('파일을 읽었어요. [불러오기]를 눌러 주세요')};r.readAsText(ev.target.files[0])}});
 document.addEventListener('input',ev=>{const mk=ev.target.dataset&&ev.target.dataset.my;if(mk){const[id,k]=mk.split(':');myVals(id)[k]=ev.target.value;clearTimeout(myans.t);myans.t=setTimeout(save,600);myRefresh();return}
   if(ev.target.id==='vq'){V.q=ev.target.value;const l=$('vlist');if(l)l.innerHTML=vList();return}if(ev.target.id==='inp'&&L){L.typed=ev.target.value;const b=document.querySelector('[data-act=check]');if(b)b.disabled=!canCheck()}});
 document.addEventListener('keydown',ev=>{
