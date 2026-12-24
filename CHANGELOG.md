@@ -5,6 +5,16 @@
 - bb: 새 기능·새 학습 내용 추가
 - cc: 오류 수정·작은 다듬기
 
+## 01.16.00
+- 오픽 코스 맨 앞에 '섹션 0 · 발음 먼저' 추가 (유닛 4개, 20레슨)
+  - R/L · F/P · V/B: really, favorite, coffee, very, travel
+  - TH · Z · 짧은 i와 긴 ee: think, three, weather, easy, music
+  - 끝소리에 '으' 붙이지 않기와 -ed 소리(t / d / 이d): desk, street, watched, wanted
+  - 이어 말하기·줄여 말하기: gonna, wanna, gotta, kinda, check it out
+- 새 문제 유형 '귀로 구분하기': 소리를 듣고 비슷한 단어(right/light, think/sink, three/tree 등) 중 고르기
+- 새 문제 유형 '발음 요령': 입 모양·박자·끝소리 고르기
+- 듣기 문제의 한국어 보기는 영어 음성으로 읽지 않도록 수정
+
 ## 01.15.00
 - 오픽 코스의 패턴 72개 · 표현 120개에 예문을 3개씩 (기존 1개 → 3개, 새 예문 384개)
   - 예문마다 쓰임이 다르게: 문장 시작/중간/마무리, 다른 상황과 주어
