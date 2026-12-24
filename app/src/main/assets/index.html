@@ -764,7 +764,7 @@ function home(){
         if(isPop){const[h,p]=nodeLabel(U,i);
           pp=st==='lock'?`<div class="pop lk"><h3>${h}</h3><p>앞 단계를 끝내면 열려요. 이미 아는 내용이면 여기서 시작해도 돼요.</p><button class="btn" data-jump="${U.idx},${i}">여기로 건너뛰기</button></div>`
           :`<div class="pop"><h3>${h}</h3><p>${esc(p)}</p><button class="btn" data-start="${U.idx},${i}">${st==='done'?'다시 하기':'시작하기'}</button></div>`}
-        return`<div class="nw ${isPop?'open':''}" style="--x:${OFF[(g++)%8]}px">${st==='cur'&&!isPop?'<span class="go">시작</span>':''}<button class="node ${st} ${nd.type}" data-node="${U.idx},${i}" aria-label="유닛 ${U.idx+1} ${nodeLabel(U,i)[0]}">${ic}</button>${pp}</div>`}).join('')}</div></section>`}).join('')}).join('');
+        return`<div class="nw ${isPop?'open':''}" style="--x:${OFF[(g++)%8]}px">${st==='cur'&&!isPop?'<span class="go">시작</span>':''}<button class="node ${st} ${nd.type==='cards'?'deck':nd.type}" data-node="${U.idx},${i}" aria-label="유닛 ${U.idx+1} ${nodeLabel(U,i)[0]}">${ic}</button>${pp}</div>`}).join('')}</div></section>`}).join('')}).join('');
   const gp=Math.min(100,Math.round(dayXp()/S.goal*100)),nm=weakItems(cid).length,nd=dueItems(cid).length,lc=learned(cid).length;
   $('app').innerHTML=`${topBar()}<div class="wrap"><main>${todayBanner(cid)}${path}</main>
   <aside class="side">
