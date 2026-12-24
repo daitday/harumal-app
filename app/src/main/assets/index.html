@@ -850,6 +850,7 @@ function startPractice(kind){
     const all=learned(cid),due=shuf(dueItems(cid)),rest=shuf(all).sort((a,b)=>((S.srs[a.id]||{}).b||0)-((S.srs[b.id]||{}).b||0));
     const pick=[...new Set([...due,...rest])].slice(0,12);
     const q=pick.map(x=>anyEx(x,au));const m=exMatch(shuf(pick.filter(x=>x.kind==='w')));if(m)q.splice(2,0,m);return q}})}
+const noTypeOn=()=>!!(L&&L.cid==='op'&&S.opNoType);
 function next(){
   if(!L.practice&&L.kind!=='story'&&L.kind!=='cards'&&!INF()&&S.hearts<=0)return fail();
   if(!L.q.length)return finish();
@@ -859,6 +860,7 @@ function next(){
   if(e.k==='shadow'&&!S.shadow){L.done+=e.cnt===false?0:1;return next()}
   if(L.hot>=5){const x=harder(e);if(x){e={...x,tag:'도전 문제',cnt:e.cnt};L.hot=0}}
   else if(L.cold>=2){const x=easier(e);if(x){e={...x,tag:'쉽게 다시',cnt:e.cnt};L.cold=0}}
+  if(e.k==='type'&&noTypeOn()){const it=(e.items||[])[0];if(it){const r=it.kind==='s'?(e.aud&&audioOn()&&!L.noAud?exListenBuild(it):exBuild(it)):exReverse(it);e={...r,cnt:e.cnt,tag:e.tag||r.tag}}}
   L.cur=e;L.flip=false;L.sel=null;L.pick=[];L.typed='';L.fb=null;L.heard='';L.partial='';L.sqBad=new Set;L.hint=false;cStop();
   if(e.k==='match'){const ix=e.pairs.map((_,i)=>i);L.mL=shuf(ix);L.mR=shuf(ix);L.mDone=new Set;L.mSel=null;L.mBad=null}
   lesson();
@@ -1233,6 +1235,7 @@ function settings(){
   ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">${esc(rmSummary())}</div></div><button class="btn" data-act="alarm" style="min-height:44px;padding:8px 16px">설정</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
   ${tg('listen','듣기 문제','음성을 듣고 푸는 문제를 내요')}
   ${tg('shadow','따라 말하기','레슨 끝에 소리 내어 따라 말하고 스스로 확인해요')}
+  ${tg('opNoType','오픽: 타이핑 문제 빼기','오픽 코스에서 직접 써야 하는 문제(단어·문장 쓰기, 받아쓰기)를 고르기와 조각 맞추기 문제로 바꿔요')}
   ${tg('furi','후리가나','한자 위에 읽는 법을 작게 보여줘요')}
   ${tg('roma','로마자 항상 표시','일본어 문장 아래 로마자를 보여줘요')}
   ${tg('sfx','효과음','정답·오답 소리')}
