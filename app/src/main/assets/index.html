@@ -20,6 +20,33 @@ body[data-course=en]{--c:#0e9aa7;--cd:#0a737c;--ct:light-dark(#dff5f6,#12302f)}
 body[data-course=ko]{--c:#2b8a3e;--cd:#1e6b2e;--ct:light-dark(#e3f5e6,#16301c)}
 body[data-course=etc]{--c:#7048e8;--cd:#5435b0;--ct:light-dark(#efeafe,#241c3d)}
 body[data-course=work]{--c:#0c8599;--cd:#0b6b7a;--ct:light-dark(#e3f6f8,#10303a)}
+.pl{max-width:760px;margin:auto;padding:18px max(4vw,14px) 90px}
+.pl .phd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.pl .phd h1{font-size:24px;margin:0;flex:1}
+.pl h2{font-size:19px;margin:26px 0 10px}
+.psum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.psum .bx{border:2px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}
+.psum .bx b{display:block;font-size:22px;color:var(--c);line-height:1.25}.psum .bx span{font-size:13px;color:var(--mut)}
+.pver{border-radius:16px;padding:14px 16px;margin-top:12px;line-height:1.6}
+.pver.ok{background:var(--okbg);color:var(--okt)}.pver.no{background:var(--badbg);color:var(--badt)}.pver.mid{background:var(--ct)}
+.ptl{display:grid;gap:6px}
+.ptr{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:start;padding:9px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.ptr .tt{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;color:var(--mut);padding-top:2px}
+.ptr .lb{font-weight:700}.ptr .sb{font-size:13px;color:var(--mut);margin-top:2px}
+.ptr.study{background:var(--ct);border-color:var(--c)}.ptr.study .lb{color:var(--c)}
+.ptr.light{border-color:var(--c);border-style:dashed}
+.ptr.work,.ptr.free{opacity:.72}.ptr.rest .lb{font-weight:600}
+.pph{border:2px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;background:var(--card)}
+.pph h3{margin:0 0 2px;font-size:17px}.pph .dt{font-size:13px;color:var(--mut);margin-bottom:8px}
+.pph ul{margin:0;padding-left:20px;line-height:1.65}
+.pf{display:grid;gap:14px}
+.pf label{display:grid;gap:6px;font-weight:700}
+.pf .hint{font-weight:400;font-size:13px;color:var(--mut)}
+.pf input[type=text],.pf input[type=date],.pf input[type=number],.pf select{font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.pf .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf .two label{font-weight:600}
+.pf input[type=time]{width:100%}
+.pdow{display:flex;gap:6px}.pdow button{flex:1;min-width:0;padding:0}
+.ptab{margin:8px 0 12px}
 body[data-course=op]{--c:#e8590c;--cd:#b8430a;--ct:light-dark(#fff0e6,#3a2112)}
 .slot{display:inline-block;min-width:1.6em;padding:0 .25em;margin:0 .1em;border-bottom:3px solid var(--c);color:var(--c);font-weight:900;line-height:1.1}
 .flc{position:relative;border:2px solid var(--line);border-radius:22px;padding:66px 18px 22px;text-align:center;min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:12px;box-shadow:0 5px 0 var(--line);background:var(--bg)}
@@ -770,6 +797,7 @@ function home(){
   <aside class="side">
    <div class="box"><h3>오늘의 목표</h3><div class="meter"><i style="width:${gp}%"></i></div><div class="row"><span>${dayXp()} / ${S.goal} XP</span><span class="mut">${gp>=100?'달성!':'남은 '+(S.goal-dayXp())+' XP'}</span></div>
     <div class="row"><span>연속 학습 <b>${streak()}일</b></span><span>총 <b>${S.xp} XP</b></span></div></div>
+   ${planBox()}
    <div class="box"><h3>복습</h3><p class="mut">틀린 건 다시 가르쳐 주고, 배운 단어는 잊을 때쯤 다시 나와요. 복습은 하트를 잃지 않고, 끝내면 하트 1개를 받아요.</p>
     <div class="stk"><button class="btn" data-act="mistakes" ${nm?'':'disabled'}>실수 복습 ${nm?'('+nm+')':''}</button><button class="ghost" data-act="due" ${lc<4?'disabled':''}>단어 복습 ${nd?'('+nd+')':''}</button></div></div>
    ${cid==='op'?`<div class="box"><h3>암기장</h3><p class="mut">한 번에 10장, 2~3분이면 끝나요. 아는 카드는 넘기고, 모르는 카드는 곧 다시 나와요.</p><div class="stk"><button class="btn" data-act="cardsP">패턴 카드 10장</button><button class="btn" data-act="cardsW">표현 카드 10장</button><button class="ghost" data-act="cardsX" ${cardPool(cid,'x').length?'':'disabled'}>헷갈린 카드만 ${cardPool(cid,'x').length||''}</button></div></div>`:''}
@@ -1232,6 +1260,127 @@ function alarmSet(){const r=RM||rmLoad(),A2=AND();let noti=true,exact=true;try{n
   `:''}
   <div class="mrow"><button class="ghost" data-act="ntest">알림 테스트</button><button class="btn" data-act="rmdone">완료</button></div>`)}
 window.__hmResume=()=>{if(document.querySelector('.rmblk,.rmwarn')||(RM&&$('modal').innerHTML.includes('학습 알림</h2>'))){rmLoad();alarmSet()}};
+/* ---------- 공부 계획표 ---------- */
+const PDEF=()=>({goal:'',cid:'',exam:'',need:'',wake:'07:00',bed:'23:30',ws:'09:00',we:'18:00',com:40,mode:'bus',prep:40,dinner:40,lunch:true,days:[1,2,3,4,5],blk:25,cap:90,wk:120,set:false});
+let PV='wd',PE=false;
+const pl0=()=>{if(!S.plan||typeof S.plan!=='object')S.plan=PDEF();const d=PDEF();for(const k in d)if(S.plan[k]===undefined)S.plan[k]=d[k];return S.plan};
+const tmin=x=>{const[h,m]=String(x||'0:0').split(':').map(Number);return(h||0)*60+(m||0)};
+const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const durK=m=>{m=Math.round(m);return m>=60?`${Math.floor(m/60)}시간${m%60?' '+m%60+'분':''}`:`${m}분`};
+const MOVE={bus:['대중교통','듣기 · 암기 카드'],car:['운전','듣기만 (화면은 보지 않기)'],walk:['걷기 · 자전거','듣기만'],home:['재택','']};
+function planDay(p,work){
+  const R=[],add=(a,b,k,t,sb)=>{if(b-a>0)R.push({a,b,k,t,sb:sb||''})};
+  const W=tmin(p.wake);let B=tmin(p.bed);if(B<=W)B+=1440;
+  const blk=+p.blk||25;let focus=0,light=0,first=null;
+  const fill=(a,e,lab,max)=>{let t=a,got=0,n=0;
+    while(t+blk<=e&&got+blk<=max){add(t,t+blk,'study',`${lab} 집중 ${blk}분`,n?'같은 자리, 할 일 하나만':'휴대폰은 멀리 두고 할 일 하나만 정하기');if(first===null)first=t;t+=blk;got+=blk;n++;
+      if(t+5+blk<=e&&got+blk<=max){add(t,t+5,'rest','쉬기 5분','일어나서 물 한 잔');t+=5}else break}
+    focus+=got;return t};
+  if(work){
+    const com=p.mode==='home'?0:Math.max(0,+p.com||0),ws=tmin(p.ws);let we=tmin(p.we);if(we<=ws)we+=1440;
+    const leave=ws-com,prep=Math.max(10,+p.prep||40);let t=W;
+    add(t,t+prep,'life','일어나서 준비 · 아침 식사');t+=prep;
+    if(leave-t>=blk+10){t=fill(t,leave-5,'아침',blk)}
+    add(t,leave,'free','여유 시간');
+    const lt=Math.min(com,20),mv=MOVE[p.mode]||MOVE.bus;
+    if(com){add(leave,ws,'light',`출근길 · ${mv[1]}`,`${durK(com)} 중 ${durK(lt)} 정도`);light+=lt}
+    add(ws,we,'work','근무',p.lunch?'점심 먹고 10분: 암기 카드나 오답 훑기':'');if(p.lunch)light+=10;
+    let a=we;if(com){add(a,a+com,'light',`퇴근길 · ${mv[1]}`,`${durK(com)} 중 ${durK(lt)} 정도`);light+=lt;a+=com}
+    add(a,a+10,'life','도착 · 씻기');a+=10;
+    const dn=Math.max(15,+p.dinner||40);
+    if(B-30-a<dn+35){const m2=Math.max(0,Math.min(dn,B-a));add(a,a+m2,'meal','식사');a+=m2;if(B>a)add(a,B,'life','잠자리 준비','푹 자는 것도 공부예요');return{rows:R,focus,light,first}}
+    add(a,a+dn,'meal','저녁 식사');a+=dn;
+    add(a,a+20,'rest','쉬는 시간 20분','눕기 전에 공부 시작 시각 알람부터');a+=20;
+    const end=B-30,cap=Math.max(0,+p.cap||0);let e=a;
+    if(cap&&end-a>=blk)e=fill(a,end,'저녁',cap);
+    else if(cap&&end-a>=15){add(a,a+15,'study','저녁 짧은 집중 15분','딱 하나만 끝내기');if(first===null)first=a;focus+=15;e=a+15}
+    add(e,end,'free','자유 시간');add(end,B,'life','잠자리 준비','오늘 배운 것 3분 훑어보기');
+  }else{
+    const wk=Math.max(0,+p.wk||0);let t=W;add(t,t+60,'life','일어나서 아침 식사 · 여유');t+=60;
+    if(wk){const h1=Math.ceil(wk/2/blk)*blk;let s1=Math.max(t,tmin('09:30'));add(t,s1,'free','자유 시간');t=fill(s1,B-60,'오전',Math.min(wk,h1));
+      if(wk-focus>0){const s2=Math.max(t+150,tmin('15:00'));add(t,s2,'free','자유 시간 · 점심');t=fill(s2,B-60,'오후',wk-focus)}}
+    add(t,B-30,'free','자유 시간',wk?'일요일 저녁엔 다음 주 계획 10분 점검':'');add(B-30,B,'life','잠자리 준비');
+  }
+  return{rows:R,focus,light,first}}
+function planCalc(p){
+  const now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let ex=p.exam?new Date(p.exam+'T00:00:00'):null,noEx=!ex||isNaN(ex);if(noEx)ex=new Date(t0.getTime()+56*864e5);
+  const D=Math.max(0,Math.round((ex-t0)/864e5));
+  const wd=planDay(p,true),we=planDay(p,false),days=p.days||[];
+  let tot=0,wdn=0,wen=0;for(let i=0;i<D;i++){const g=new Date(t0.getTime()+i*864e5).getDay();if(days.includes(g)){wdn++;tot+=wd.focus+wd.light}else{wen++;tot+=we.focus}}
+  const week=days.length*(wd.focus+wd.light)+(7-days.length)*we.focus;
+  let crs=null;if(p.cid&&COURSES[p.cid]){const c=C(p.cid),rem=c.units.reduce((a,U)=>a+Math.max(0,U.nodes.length-done(p.cid,U)),0);crs={name:c.name,rem,min:rem*4,per:D?Math.ceil(rem/Math.max(1,D)):rem}}
+  const need=(+p.need||0)*60||(crs?crs.min:0);
+  return{D,ex,noEx,wd,we,tot,week,wdn,wen,crs,need,t0}}
+function planPhases(p,k){
+  const D=k.D,fmt=d=>`${d.getMonth()+1}/${d.getDate()}`,at=i=>new Date(k.t0.getTime()+i*864e5),op=p.cid==='op',cn=k.crs?`'${k.crs.name}'`:'';
+  const ph=[];if(D<1)return[{t:'오늘은 시험 날이에요',dt:'오늘',li:['새로운 공부는 하지 않아요','1시간 전에 정리한 한 장이나 카드 10장만 가볍게','물 한 잔, 깊게 숨 쉬고 들어가기']}];
+  const tail=Math.min(3,Math.max(1,Math.floor(D/7)));
+  let fr=D>=21?[.4,.4]:D>=8?[.3,.5]:[0,1];const body=D-tail,a=Math.round(body*fr[0]),b=Math.round(body*fr[1]),c2=body-a-b;
+  const seg=[];let st=0;
+  if(a>0)seg.push(['1단계 · 기초 다지기',st,st+a,[op?'섹션 1~3: 자기소개, 묘사, 루틴 패턴 익히기':`새 내용 70% · 복습 30%`,k.crs?`${cn} 레슨을 하루 ${Math.max(1,Math.ceil(k.crs.rem*0.5/Math.max(1,a)))}개씩`:'개념과 기본 문제를 하루 한 묶음씩','매일 암기 카드 10장으로 시작하기','첫 주는 저녁 블록 하나만 지켜도 성공이에요']]),st+=a;
+  if(b>0)seg.push([a>0?'2단계 · 실전 연습':'실전 집중',st,st+b,[op?'섹션 4~6: 과거 경험, 돌발, 롤플레이 + 말하기 코칭':'실전 문제 · 말하기 · 기출 60% · 복습 40%',k.crs?`${cn} 남은 레슨을 하루 ${Math.max(1,Math.ceil(k.crs.rem*(a>0?0.5:1)/Math.max(1,b)))}개씩`:'시간을 재고 실제처럼 풀어 보기','틀린 것은 그날 바로 다시 보기','주말 한 번은 처음부터 끝까지 실전처럼 연습']]),st+=b;
+  if(c2>0)seg.push(['3단계 · 마무리',st,st+c2,[op?'15문항 한 바퀴: 유형마다 내 답 1분씩 녹음해 보기':'모의시험과 약한 부분 보충','새 내용은 줄이고 헷갈린 카드 · 실수 복습 위주','내 답변 틀과 자주 틀리는 것 한 장으로 정리']]),st+=c2;
+  seg.push([D<=3?'마지막 정리':'시험 직전 '+tail+'일',st,D,['새 내용 멈추기: 헷갈린 카드와 정리한 한 장만','평소보다 일찍 자기','시험 날: 1시간 전 가볍게 10분만 입 풀기']]);
+  return seg.map(([t,s0,e0,li])=>({t,dt:`${fmt(at(s0))} ~ ${fmt(at(Math.max(s0,e0-1)))} · ${e0-s0}일`,li}))}
+function planBox(){const p=S.plan;
+  if(!p||!p.set)return`<div class="box"><h3>공부 계획표</h3><p class="mut">출퇴근·식사 시간과 시험일을 넣으면 하루를 쪼개 공부할 시간을 찾아 줘요.</p><button class="btn" data-act="plan" style="width:100%">계획 세우기</button></div>`;
+  const k=planCalc(p),wdT=(p.days||[]).includes(new Date().getDay()),d=wdT?k.wd:k.we,f=d.first;
+  return`<div class="box"><h3>공부 계획표</h3><p style="margin:0 0 6px"><b style="color:var(--c)">${k.noEx?'목표일':'시험'} D-${k.D}</b>${p.goal?' · '+esc(p.goal):''}</p>
+  <p class="mut" style="margin:0 0 10px">오늘 ${durK(d.focus+(wdT?d.light:0))}${f!==null?` · ${hhmm(f)}부터 집중 ${p.blk}분`:''}${k.crs?` · 레슨 ${k.crs.per}개`:''}</p><button class="ghost" data-act="plan" style="width:100%">계획표 보기</button></div>`}
+function planView(){const p=pl0();L=null;modal('');pop=null;
+  const fx=(k2,lab,hint,inner)=>`<label>${lab}${hint?`<span class="hint">${hint}</span>`:''}${inner}</label>`;
+  const seg=(k2,opts)=>`<div class="seg segw">${opts.map(([v,l])=>`<button type="button" data-pseg="${k2}:${v}" aria-pressed="${String(p[k2])===String(v)}">${l}</button>`).join('')}</div>`;
+  const form=`<div class="pf">
+   ${fx('goal','이루고 싶은 것','예: 오픽 IM3, 토익 800, 자격증 합격',`<input type="text" data-pf="goal" value="${esc(p.goal)}" placeholder="예: 오픽 IM3" maxlength="40">`)}
+   ${fx('cid','하루말 코스와 연결','연결하면 남은 레슨 수로 하루 분량을 계산해요',`<select data-pf="cid"><option value="">연결 안 함</option>${Object.keys(COURSES).map(c=>`<option value="${c}" ${p.cid===c?'selected':''}>${esc(COURSES[c].name)}</option>`).join('')}</select>`)}
+   <div class="two">${fx('exam','시험일','없으면 비워 두세요 (8주 뒤로 잡아요)',`<input type="date" data-pf="exam" value="${esc(p.exam)}">`)}${fx('need','필요한 총 공부 시간','시간 단위 · 모르면 비워 두세요',`<input type="number" min="0" max="2000" inputmode="numeric" data-pf="need" value="${esc(p.need)}" placeholder="예: 60">`)}</div>
+   <div class="two">${fx('wake','일어나는 시각','',`<input type="time" data-pf="wake" value="${esc(p.wake)}">`)}${fx('bed','자는 시각','',`<input type="time" data-pf="bed" value="${esc(p.bed)}">`)}</div>
+   <div class="two">${fx('ws','출근 시각','',`<input type="time" data-pf="ws" value="${esc(p.ws)}">`)}${fx('we','퇴근 시각','',`<input type="time" data-pf="we" value="${esc(p.we)}">`)}</div>
+   <label>일하는 요일<div class="seg pdow">${['일','월','화','수','목','금','토'].map((n,i)=>`<button type="button" data-pdow="${i}" aria-pressed="${(p.days||[]).includes(i)}">${n}</button>`).join('')}</div></label>
+   <label>출퇴근 방법${seg('mode',Object.entries(MOVE).map(([k2,v])=>[k2,v[0]]))}</label>
+   <div class="two">${fx('com','출퇴근 편도 시간 (분)','',`<input type="number" min="0" max="240" inputmode="numeric" data-pf="com" value="${esc(p.com)}">`)}${fx('prep','아침 준비 · 식사 (분)','',`<input type="number" min="10" max="180" inputmode="numeric" data-pf="prep" value="${esc(p.prep)}">`)}</div>
+   <div class="two">${fx('dinner','저녁 식사 (분)','',`<input type="number" min="15" max="180" inputmode="numeric" data-pf="dinner" value="${esc(p.dinner)}">`)}<label>점심 뒤 10분 복습${seg('lunch',[['true','할게요'],['false','쉴게요']])}</label></div>
+   <label>집중 한 번의 길이<span class="hint">짧을수록 시작하기 쉬워요. 블록 사이엔 5분 쉬어요</span>${seg('blk',[[15,'15분'],[25,'25분'],[45,'45분']])}</label>
+   <label>평일 저녁 최대 공부${seg('cap',[[0,'안 함'],[30,'30분'],[60,'1시간'],[90,'1시간 30분'],[120,'2시간'],[150,'2시간 30분']])}</label>
+   <label>쉬는 날 하루 공부${seg('wk',[[0,'안 함'],[60,'1시간'],[120,'2시간'],[180,'3시간'],[240,'4시간']])}</label>
+   <button class="btn" data-act="pgo">${p.set?'이대로 다시 계산':'계획 만들기'}</button></div>`;
+  let body='';
+  if(p.set&&!PE){const k=planCalc(p),d=PV==='wd'?k.wd:k.we,wk=k.week;
+    let ver='';
+    if(k.need){const r=k.tot/k.need,short=Math.max(0,k.need-k.tot),wks=Math.max(1,k.D/7);
+      ver=r>=1.1?`<div class="pver ok"><b>충분해요.</b> 남은 기간 공부 가능 시간 ${durK(k.tot)}로, 필요한 ${durK(k.need)}보다 여유가 있어요. 컨디션이 안 좋은 날은 저녁 블록 하나만 해도 괜찮아요.</div>`
+       :r>=0.9?`<div class="pver mid"><b>빠듯해요.</b> 가능 시간 ${durK(k.tot)}, 필요 ${durK(k.need)}. 빠지는 날이 생기면 모자랄 수 있으니 쉬는 날 한 번은 꼭 지켜요.</div>`
+       :`<div class="pver no"><b>지금 계획으로는 ${durK(short)} 모자라요.</b><br>방법 하나: 일주일에 ${durK(Math.ceil(short/wks/5)*5)} 더 (쉬는 날에 나눠 넣기 추천)<br>방법 둘: 시험일을 ${Math.ceil(short/Math.max(1,wk)*7)}일쯤 뒤로 잡기<br>방법 셋: 목표 분량을 줄이고 자주 나오는 것부터</div>`}
+    body=`<div class="psum">
+      <div class="bx"><b>D-${k.D}</b><span>${k.noEx?'목표일(8주 뒤)':'시험'} ${k.ex.getMonth()+1}월 ${k.ex.getDate()}일</span></div>
+      <div class="bx"><b>${durK(wk)}</b><span>일주일 공부 시간</span></div>
+      <div class="bx"><b>${durK(k.wd.focus)}</b><span>평일 집중 + 자투리 ${durK(k.wd.light)}</span></div>
+      <div class="bx"><b>${durK(k.tot)}</b><span>시험까지 공부 가능 시간</span></div>
+      ${k.crs?`<div class="bx" style="grid-column:1/-1"><b>하루 레슨 ${k.crs.per}개</b><span>${esc(k.crs.name)} 남은 레슨 ${k.crs.rem}개 · 약 ${durK(k.crs.min)} (레슨 하나 4분 안팎)</span></div>`:''}
+    </div>${ver}
+    <h2>하루 시간표</h2>
+    <div class="seg ptab"><button data-pv="wd" aria-pressed="${PV==='wd'}">일하는 날</button><button data-pv="we" aria-pressed="${PV==='we'}">쉬는 날</button></div>
+    <div class="ptl">${d.rows.map(r=>`<div class="ptr ${r.k}"><div class="tt">${hhmm(r.a)}~${hhmm(r.b)}</div><div><div class="lb">${esc(r.t)}</div>${r.sb?`<div class="sb">${esc(r.sb)}</div>`:''}</div></div>`).join('')}</div>
+    ${d.focus===0&&PV==='wd'?`<div class="pver mid" style="margin-top:10px">일하는 날엔 집중 시간을 넣지 못했어요. 출퇴근길·점심 자투리 시간만 쓰거나, '평일 저녁 최대 공부'를 늘려 보세요.</div>`:''}
+    <h2>단계별 계획</h2>${planPhases(p,k).map(x=>`<div class="pph"><h3>${esc(x.t)}</h3><div class="dt">${esc(x.dt)}</div><ul>${x.li.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>`).join('')}
+    <h2>꾸준히 하는 요령</h2><div class="pph"><ul>
+      <li>시작은 '책상에 앉아 첫 문제 하나'까지만 목표로 해요. 시작이 가장 어려운 부분이에요.</li>
+      <li>집중 블록 전에 할 일 딱 하나를 적어 두고, 끝나면 지워요.</li>
+      <li>하루를 놓쳐도 다음 날 블록 하나로 이어 가면 돼요. 몰아서 메우지 않아요.</li>
+      <li>출퇴근길엔 화면 대신 귀로: 듣기, 따라 말하기, 암기 카드처럼 가벼운 것만.</li></ul></div>
+    <div class="stk" style="margin-top:16px">${AND()&&AND().setReminder&&(k.wd.first!==null||k.we.first!==null)?`<button class="btn" data-act="palarm">공부 시작 시각에 알림 맞추기</button>`:''}<button class="ghost" data-act="pedit">조건 바꾸기</button></div>`}
+  else body=form;
+  $('app').innerHTML=`${topBar()}<div class="pl"><div class="phd"><button class="ghost" data-act="home" aria-label="돌아가기" style="min-height:40px;padding:6px 12px">←</button><h1>공부 계획표</h1></div>
+   <p class="mut" style="margin:0 0 14px">${p.set&&!PE?esc(p.goal||'나의 목표')+' · 일하는 날과 쉬는 날을 나눠 짰어요':'하루 일정을 넣으면 공부할 수 있는 시간을 찾아 쪼개 드려요'}</p>${body}</div>`}
+function planSet(k2,v){const p=pl0();
+  if(['com','prep','dinner','cap','wk','blk'].includes(k2))v=Math.max(0,Math.min(600,parseInt(v,10)||0));
+  else if(k2==='lunch')v=v===true||v==='true';
+  else if(k2==='need')v=v===''?'':String(Math.max(0,Math.min(5000,parseInt(v,10)||0)));
+  else if(['wake','bed','ws','we'].includes(k2)&&!/^\d\d:\d\d$/.test(v))return;
+  p[k2]=v;save()}
+function planAlarm(){const k=planCalc(S.plan),t=[];if(k.wd.first!==null)t.push(hhmm(k.wd.first));if(k.we.first!==null&&!t.includes(hhmm(k.we.first)))t.push(hhmm(k.we.first));
+  rmLoad();RM.on=true;RM.times=[...new Set([...t,...RM.times])].slice(0,3);rmSave();toast('매일 '+t.map(ampm).join(', ')+'에 알려 드려요 (그날 공부 안 했을 때만)')}
 /* ---------- 회원 · 로그인 ---------- */
 function sha256(str){
   const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
@@ -1353,6 +1502,9 @@ document.addEventListener('click',ev=>{
   const t=ev.target.closest('button,[data-act],.tk,[data-sp]');
   if(!t){if(pop){pop=null;home()}return}
   const d=t.dataset;
+  if(d.pseg){const i=d.pseg.indexOf(':');planSet(d.pseg.slice(0,i),d.pseg.slice(i+1));planView();return}
+  if(d.pdow){const p=pl0(),n=+d.pdow;p.days=p.days.includes(n)?p.days.filter(x=>x!==n):[...p.days,n].sort();save();planView();return}
+  if(d.pv){PV=d.pv;planView();return}
   if(t.classList.contains('tk')){const on=t.classList.contains('on');document.querySelectorAll('.tk.on').forEach(x=>x.classList.remove('on'));const rt=t.querySelector('rt'),tx=rt?rt.textContent:t.textContent;speak(tx);if(!on)t.classList.add('on');return}
   if(d.course){S.course=d.course;pop=null;home.scrolled=false;save();home();window.scrollTo(0,0);return}
   if(d.node){const[u,n]=d.node.split(',').map(Number);pop=pop&&pop.u===u&&pop.n===n?null:{u,n};home();return}
@@ -1394,6 +1546,10 @@ document.addEventListener('click',ev=>{
     case'mistakes':startPractice('mistakes');break;
     case'due':startPractice('due');break;
     case'settings':settings();break;
+    case'plan':PE=!(S.plan&&S.plan.set);planView();window.scrollTo(0,0);break;
+    case'pgo':{const p=pl0();document.querySelectorAll('[data-pf]').forEach(el=>planSet(el.dataset.pf,el.value));p.set=true;PE=false;PV='wd';save();planView();window.scrollTo(0,0);toast('계획표를 만들었어요');break}
+    case'pedit':PE=true;planView();window.scrollTo(0,0);break;
+    case'palarm':planAlarm();break;
     case'vocab':L=null;vocab();window.scrollTo(0,0);break;
     case'myans':L=null;myans();window.scrollTo(0,0);break;
     case'mysay':case'mysays':{const T=MYT.find(x=>x.id===MY.t);speak(myText(T,true).join(' '),d.act==='mysays');break}
@@ -1446,7 +1602,7 @@ document.addEventListener('click',ev=>{
     case'mdel2':memDel();break;
     case'mclose':if(ev.target===t){modal('');if(!L)home()}break}
 });
-document.addEventListener('change',ev=>{const te=ev.target;if(te.dataset&&(te.dataset.rmt!==undefined||te.dataset.rmq)&&RM){if(!/^\d\d:\d\d$/.test(te.value))return;if(te.dataset.rmq)RM[te.dataset.rmq]=te.value;else RM.times[+te.dataset.rmt]=te.value;rmSave();alarmSet();toast('알림 시간을 바꿨어요');return}if(ev.target.id==='bkfile'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>{const ta=$('bkin');if(ta)ta.value=String(r.result).trim();toast('파일을 읽었어요. [불러오기]를 눌러 주세요')};r.readAsText(ev.target.files[0])}});
+document.addEventListener('change',ev=>{const te=ev.target;if(te.dataset&&te.dataset.pf){planSet(te.dataset.pf,te.value);return}if(te.dataset&&(te.dataset.rmt!==undefined||te.dataset.rmq)&&RM){if(!/^\d\d:\d\d$/.test(te.value))return;if(te.dataset.rmq)RM[te.dataset.rmq]=te.value;else RM.times[+te.dataset.rmt]=te.value;rmSave();alarmSet();toast('알림 시간을 바꿨어요');return}if(ev.target.id==='bkfile'&&ev.target.files[0]){const r=new FileReader();r.onload=()=>{const ta=$('bkin');if(ta)ta.value=String(r.result).trim();toast('파일을 읽었어요. [불러오기]를 눌러 주세요')};r.readAsText(ev.target.files[0])}});
 document.addEventListener('input',ev=>{const mk=ev.target.dataset&&ev.target.dataset.my;if(mk){const[id,k]=mk.split(':');myVals(id)[k]=ev.target.value;clearTimeout(myans.t);myans.t=setTimeout(save,600);myRefresh();return}
   if(ev.target.id==='vq'){V.q=ev.target.value;const l=$('vlist');if(l)l.innerHTML=vList();return}if(ev.target.id==='inp'&&L){L.typed=ev.target.value;const b=document.querySelector('[data-act=check]');if(b)b.disabled=!canCheck()}});
 document.addEventListener('keydown',ev=>{
