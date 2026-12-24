@@ -850,7 +850,7 @@ function startPractice(kind){
     const all=learned(cid),due=shuf(dueItems(cid)),rest=shuf(all).sort((a,b)=>((S.srs[a.id]||{}).b||0)-((S.srs[b.id]||{}).b||0));
     const pick=[...new Set([...due,...rest])].slice(0,12);
     const q=pick.map(x=>anyEx(x,au));const m=exMatch(shuf(pick.filter(x=>x.kind==='w')));if(m)q.splice(2,0,m);return q}})}
-const noTypeOn=()=>!!(L&&L.cid==='op'&&S.opNoType);
+const noTypeOn=()=>!!(L&&(S.noType||S.opNoType));
 function next(){
   if(!L.practice&&L.kind!=='story'&&L.kind!=='cards'&&!INF()&&S.hearts<=0)return fail();
   if(!L.q.length)return finish();
@@ -1224,6 +1224,7 @@ function doRestore(){
   catch(e){toast('백업 내용을 읽지 못했어요. 코드를 빠짐없이 붙여 넣었는지 확인해 주세요')}}
 
 function settings(){
+  if(S.opNoType){S.noType=true;delete S.opNoType;save()}
   const tg=(k,l,d)=>`<div class="tg2"><div><b>${l}</b><div class="mut" style="font-size:14px">${d}</div></div><button class="sw" data-tg="${k}" aria-pressed="${!!S[k]}" aria-label="${l}"></button></div>`;
   const u=me();
   modal(`<h2>설정</h2>
@@ -1235,7 +1236,7 @@ function settings(){
   ${AND()?`<div class="tg2"><div><b>학습 알림</b><div class="mut" style="font-size:14px">${esc(rmSummary())}</div></div><button class="btn" data-act="alarm" style="min-height:44px;padding:8px 16px">설정</button></div><div class="tg2"><div><b>앱 버전</b><div class="mut" style="font-size:14px">${esc(appVer()||'확인 불가')}</div></div><button class="ghost" data-act="updchk">업데이트 확인</button></div>`:''}
   ${tg('listen','듣기 문제','음성을 듣고 푸는 문제를 내요')}
   ${tg('shadow','따라 말하기','레슨 끝에 소리 내어 따라 말하고 스스로 확인해요')}
-  ${tg('opNoType','오픽: 타이핑 문제 빼기','오픽 코스에서 직접 써야 하는 문제(단어·문장 쓰기, 받아쓰기)를 고르기와 조각 맞추기 문제로 바꿔요')}
+  ${tg('noType','타이핑 문제 빼기','모든 코스에서 직접 써야 하는 문제(단어·문장 쓰기, 받아쓰기, 로마자 쓰기)를 고르기와 조각 맞추기 문제로 바꿔요')}
   ${tg('furi','후리가나','한자 위에 읽는 법을 작게 보여줘요')}
   ${tg('roma','로마자 항상 표시','일본어 문장 아래 로마자를 보여줘요')}
   ${tg('sfx','효과음','정답·오답 소리')}
