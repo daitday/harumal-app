@@ -5,6 +5,14 @@
 - bb: 새 기능·새 학습 내용 추가
 - cc: 오류 수정·작은 다듬기
 
+## 01.13.00
+- 오픽 IM3 코스 전체(24유닛)를 원어민 구어체로 고도화
+  - 글말 연결어(Moreover, Furthermore, Therefore, In my opinion, For instance)를 말할 때 쓰는 표현(Plus, That's why, Personally I think, Like take ~ for example)으로 교체
+  - 패턴 72개 · 표현 120개를 원어민이 자주 쓰는 덩어리 표현으로 새로 구성 (sleep in, run errands, hit it off, end up ~ing, long story short, I was wondering if ~ 등)
+  - 모범 답변·순서 맞추기·빈칸 문제·업그레이드 문장 모두 구어체로 다시 작성
+- 새 문제 유형 '원어민 표현': 같은 뜻의 교과서식 문장과 원어민 문장 중 고르기 (유닛마다 1~2문제)
+- 유닛 가이드에 '🗣 원어민 포인트' 추가
+
 ## 01.12.00
 - 새 기능 '공부 계획표' (모든 코스의 홈 오른쪽/위쪽 상자)
   - 입력: 이루고 싶은 것, 시험일, 필요한 총 공부 시간, 기상·취침, 출퇴근 시각, 일하는 요일, 출퇴근 방법·소요 시간, 아침 준비·저녁 식사 시간, 집중 한 번의 길이, 평일 저녁·쉬는 날 공부량
